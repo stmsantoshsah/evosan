@@ -26,3 +26,4 @@ postgrest
 pgvector
 asyncpg
 psycopg2-binary
+openpyxl

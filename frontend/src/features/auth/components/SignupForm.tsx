@@ -5,6 +5,19 @@ import { useSignupMutation } from '../slices/authApiSlice';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Lock, User, ArrowRight, Activity, Cpu, Eye, EyeOff } from 'lucide-react';
+import toast from 'react-hot-toast';
+
+const extractErrorMessage = (err: any): string => {
+  if (err?.status === 'FETCH_ERROR') {
+    return 'Unable to reach authentication server. Please ensure the backend is running.';
+  }
+  const detail = err?.data?.detail;
+  if (typeof detail === 'string') return detail;
+  if (Array.isArray(detail)) {
+    return detail.map((d: any) => d?.msg || JSON.stringify(d)).join(', ');
+  }
+  return err?.error || 'Initialization failed. Try again.';
+};
 
 const SignupForm = () => {
   const [formData, setFormData] = useState({
@@ -13,16 +26,25 @@ const SignupForm = () => {
     full_name: '',
   });
   const [showPassword, setShowPassword] = useState(false);
-  const [signup, { isLoading, error }] = useSignupMutation();
+  const [localError, setLocalError] = useState<string | null>(null);
+  const [signup, { isLoading }] = useSignupMutation();
   const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setLocalError(null);
     try {
-      await signup(formData).unwrap();
-      router.push('/login');
-    } catch (err) {
-      console.error('Failed to signup:', err);
+      await signup({
+        ...formData,
+        email: formData.email.trim(),
+        full_name: formData.full_name.trim(),
+      }).unwrap();
+      toast.success('Identity created! Please sign in.');
+      router.replace('/login');
+    } catch (err: any) {
+      const msg = extractErrorMessage(err);
+      console.error('Failed to signup:', msg);
+      setLocalError(msg);
     }
   };
 
@@ -109,6 +131,8 @@ const SignupForm = () => {
                     id="password"
                     type={showPassword ? 'text' : 'password'}
                     placeholder="••••••••"
+                    minLength={6}
+                    maxLength={72}
                     className="w-full bg-black/50 border border-gray-700 text-gray-200 text-sm rounded-lg py-3 pl-10 pr-10 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all font-mono placeholder:text-gray-700"
                     value={formData.password}
                     onChange={handleChange}
@@ -125,9 +149,9 @@ const SignupForm = () => {
               </div>
 
               {/* Error Message */}
-              {error && (
-                <div className="text-red-500 text-xs text-center font-mono">
-                  Initialization failed. Try again.
+              {localError && (
+                <div className="text-red-500 text-xs text-center font-mono border border-red-500/20 bg-red-500/10 p-3 rounded-lg">
+                  {localError}
                 </div>
               )}
 

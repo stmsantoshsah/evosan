@@ -20,6 +20,8 @@ import {
   Target,
   Compass,
   BookOpenCheck,
+  Award,
+  Database,
 } from 'lucide-react';
 import { useState } from 'react';
 import { useTheme } from '@/common/contexts/ThemeContext';
@@ -31,6 +33,8 @@ const navItems = [
   { name: 'Embodied AI', href: '/embodied-ai-roadmap', icon: Cpu },
   { name: 'English Prep', href: '/english-roadmap', icon: BookOpenCheck },
   { name: 'Interview Prep', href: '/interview-prep-roadmap', icon: Terminal },
+  { name: 'Brag Log', href: '/brag-log', icon: Award },
+  { name: 'File Importer', href: '/importer', icon: Database },
   { name: 'Journal', href: '/journal', icon: BookOpen },
   { name: 'Habits', href: '/habits', icon: CheckSquare },
   { name: 'Insights', href: '/insights', icon: Sparkles },

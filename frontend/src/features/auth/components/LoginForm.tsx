@@ -7,11 +7,23 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Lock, User, ArrowRight, Activity, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
 
+const extractErrorMessage = (err: any, fallback: string): string => {
+  if (err?.status === 'FETCH_ERROR') {
+    return 'Unable to reach authentication server. Please ensure the backend is running.';
+  }
+  const detail = err?.data?.detail;
+  if (typeof detail === 'string') return detail;
+  if (Array.isArray(detail)) {
+    return detail.map((d: any) => d?.msg || JSON.stringify(d)).join(', ');
+  }
+  return err?.error || err?.message || fallback;
+};
+
 const LoginForm = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [login, { isLoading, error }] = useLoginMutation();
+  const [login, { isLoading }] = useLoginMutation();
   const [forgotPassword, { isLoading: isResetting }] = useForgotPasswordMutation();
   const [resetMessage, setResetMessage] = useState<{
     type: 'success' | 'error';
@@ -26,11 +38,11 @@ const LoginForm = () => {
     setResetMessage(null);
     setLocalError(null);
     try {
-      const userData = await login({ email, password }).unwrap();
+      const userData = await login({ email: email.trim(), password }).unwrap();
       dispatch(setCredentials(userData));
-      router.push('/dashboard');
+      router.replace('/');
     } catch (err: any) {
-      const errorMsg = err.data?.detail || err.error || 'Connection refused';
+      const errorMsg = extractErrorMessage(err, 'Invalid credentials');
       console.error('System Access Denied:', errorMsg);
       setLocalError(errorMsg);
     }
@@ -38,16 +50,23 @@ const LoginForm = () => {
 
   const handleResetKey = async (e: React.MouseEvent) => {
     e.preventDefault();
-    if (!email) {
+    setLocalError(null);
+    if (!email.trim()) {
       setResetMessage({ type: 'error', text: 'Please enter your email first' });
       return;
     }
 
     try {
-      await forgotPassword(email).unwrap();
-      setResetMessage({ type: 'success', text: 'Reset link sent to your email' });
-    } catch {
-      setResetMessage({ type: 'error', text: 'Failed to trigger reset' });
+      await forgotPassword(email.trim()).unwrap();
+      setResetMessage({
+        type: 'success',
+        text: 'If this email is registered, a reset link has been sent.',
+      });
+    } catch (err: any) {
+      setResetMessage({
+        type: 'error',
+        text: extractErrorMessage(err, 'Failed to trigger reset'),
+      });
     }
   };
 
@@ -93,6 +112,7 @@ const LoginForm = () => {
                   <User className="absolute left-3 top-3 text-gray-500" size={18} />
                   <input
                     type="email"
+                    autoComplete="email"
                     placeholder="name@example.com"
                     className="w-full bg-black/50 border border-gray-700 text-gray-200 text-sm rounded-lg py-3 pl-10 pr-4 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition-all font-mono placeholder:text-gray-700"
                     value={email}
@@ -111,6 +131,7 @@ const LoginForm = () => {
                   <Lock className="absolute left-3 text-gray-500" size={18} />
                   <input
                     type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
                     placeholder="••••••••"
                     className="w-full bg-black/50 border border-gray-700 text-gray-200 text-sm rounded-lg py-3 pl-10 pr-10 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition-all font-mono placeholder:text-gray-700"
                     value={password}

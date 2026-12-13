@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated
 
 from bson import ObjectId
@@ -29,13 +29,14 @@ class UserBase(BaseModel):
 
 
 class UserCreate(UserBase):
-    password: str
+    password: str = Field(..., min_length=6, max_length=72)
 
 
 class UserInDB(UserBase):
     id: PyObjectId | None = Field(default=None, alias="_id")
     hashed_password: str
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    role: str = "ENGINEER"
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     reset_token: str | None = None
     reset_token_expiry: datetime | None = None
 
@@ -47,12 +48,22 @@ class UserUpdate(BaseModel):
     avatar_url: str | None = None
 
 
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(..., min_length=1)
+    new_password: str = Field(..., min_length=6, max_length=72)
+
+
 class UserResponse(BaseModel):
     id: str
     email: EmailStr
     name: str | None = None
+    full_name: str | None = None
     role: str = "ENGINEER"  # Default role
-    joinedAt: datetime = Field(default_factory=datetime.utcnow)
+    joinedAt: datetime = Field(default_factory=lambda: datetime.now(UTC))
     bio: str | None = None
     specialization: str | None = None
     avatarUrl: str | None = None
@@ -62,17 +73,19 @@ class UserResponse(BaseModel):
 
     @classmethod
     def from_mongo(cls, data: dict):
-        """Helper to convert MongoDB _id to string id"""
+        """Helper to convert MongoDB document without mutating the input dict."""
         if not data:
             return data
 
-        id = data.pop("_id", None)
+        user_id = data.get("_id")
+        full_name = data.get("full_name") or data.get("name") or "Unknown User"
         return cls(
-            id=str(id),
+            id=str(user_id),
             email=data.get("email"),
-            name=data.get("full_name", "Unknown User"),
+            name=full_name,
+            full_name=full_name,
             role=data.get("role", "ENGINEER"),
-            joinedAt=data.get("created_at", datetime.utcnow()),
+            joinedAt=data.get("created_at") or datetime.now(UTC),
             bio=data.get("bio"),
             specialization=data.get("specialization"),
             avatarUrl=data.get("avatar_url"),

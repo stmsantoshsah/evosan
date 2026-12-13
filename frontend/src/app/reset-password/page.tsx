@@ -36,10 +36,18 @@ const ResetPasswordContent = () => {
       await resetPassword({ token, newPassword: password }).unwrap();
       setMessage({ type: 'success', text: 'Password reset successful!' });
       setTimeout(() => {
-        router.push('/login');
-      }, 3000);
+        router.replace('/login');
+      }, 2000);
     } catch (err: any) {
-      const errorMsg = err.data?.detail || 'Failed to reset password';
+      const detail = err?.data?.detail;
+      const errorMsg =
+        typeof detail === 'string'
+          ? detail
+          : Array.isArray(detail)
+            ? detail.map((d: any) => d?.msg || JSON.stringify(d)).join(', ')
+            : err?.status === 'FETCH_ERROR'
+              ? 'Unable to reach authentication server.'
+              : 'Failed to reset password';
       setMessage({ type: 'error', text: errorMsg });
     }
   };
@@ -101,6 +109,8 @@ const ResetPasswordContent = () => {
                   <input
                     type={showPassword ? 'text' : 'password'}
                     placeholder="••••••••"
+                    minLength={6}
+                    maxLength={72}
                     className="w-full bg-black/50 border border-gray-700 text-gray-200 text-sm rounded-lg py-3 pl-10 pr-10 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all font-mono"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}

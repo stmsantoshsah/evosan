@@ -8,6 +8,7 @@ import {
 import { useDispatch } from 'react-redux';
 import { useRouter } from 'next/navigation';
 import { logout } from '../../auth/slices/authSlice';
+import { apiSlice } from '@/store/apiSlice';
 import { ProfileView } from './ProfileView';
 
 export default function Profile() {
@@ -55,7 +56,8 @@ export default function Profile() {
 
   const handleLogout = () => {
     dispatch(logout());
-    router.push('/login');
+    dispatch(apiSlice.util.resetApiState());
+    router.replace('/login');
   };
 
   return (

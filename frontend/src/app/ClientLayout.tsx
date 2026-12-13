@@ -11,7 +11,10 @@ import { ThemeProvider } from '@/common/contexts/ThemeContext';
 export function ClientLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isAuthPage =
-    pathname === '/login' || pathname === '/signup' || pathname === '/reset-password';
+    pathname === '/login' ||
+    pathname === '/signup' ||
+    pathname === '/reset-password' ||
+    pathname.startsWith('/share');
   const isFocusPage = pathname === '/focus';
   const shouldHideSidebar = isAuthPage || isFocusPage;
 
