@@ -184,11 +184,7 @@ export default function Habits() {
         return;
       }
 
-      if (
-        q &&
-        !h.name.toLowerCase().includes(q) &&
-        !h.category.toLowerCase().includes(q)
-      ) {
+      if (q && !h.name.toLowerCase().includes(q) && !h.category.toLowerCase().includes(q)) {
         return;
       }
 

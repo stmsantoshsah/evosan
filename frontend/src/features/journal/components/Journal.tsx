@@ -227,10 +227,7 @@ export default function Journal() {
           </div>
 
           {mode === 'text' ? (
-            <form
-              onSubmit={handleSubmit}
-              className="evosan-glass-card rounded-2xl p-6 space-y-5"
-            >
+            <form onSubmit={handleSubmit} className="evosan-glass-card rounded-2xl p-6 space-y-5">
               <div>
                 <span className="block text-[10px] font-mono font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-zinc-400 mb-2.5">
                   Reflection Templates
@@ -460,10 +457,7 @@ export default function Journal() {
             {isFetchingEntries ? (
               <div className="space-y-4 animate-pulse">
                 {[1, 2, 3].map((i) => (
-                  <div
-                    key={i}
-                    className="h-32 evosan-glass-card rounded-2xl"
-                  />
+                  <div key={i} className="h-32 evosan-glass-card rounded-2xl" />
                 ))}
               </div>
             ) : (

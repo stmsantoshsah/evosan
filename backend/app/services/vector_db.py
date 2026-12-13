@@ -23,7 +23,7 @@ def mongo_id_to_uuid(mongo_id: str) -> str:
     Deterministically converts a 24-character MongoDB ObjectId hex string
     to a valid 32-character UUID string by padding it.
     """
-    padded_hex = mongo_id.ljust(32, '0')
+    padded_hex = mongo_id.ljust(32, "0")
     return str(uuid.UUID(hex=padded_hex))
 
 
@@ -35,7 +35,9 @@ def uuid_to_mongo_id(uuid_str: str) -> str:
     return uuid_str.replace("-", "")[:24]
 
 
-async def upsert_journal_vector(journal_id: str, content: str, mood: int, timestamp: str):
+async def upsert_journal_vector(
+    journal_id: str, content: str, mood: int, timestamp: str
+):
     """
     Saves or updates a journal entry's vector embedding in Supabase pgvector database.
     """
@@ -61,12 +63,18 @@ async def upsert_journal_vector(journal_id: str, content: str, mood: int, timest
         entry_uuid = mongo_id_to_uuid(journal_id)
 
         # 3. Upsert into Supabase journal_entries table
-        await supabase_db.client.from_("journal_entries").upsert({
-            "id": entry_uuid,
-            "content": content,
-            "mood": int(mood),
-            "embedding": embedding
-        }).execute()
+        await (
+            supabase_db.client.from_("journal_entries")
+            .upsert(
+                {
+                    "id": entry_uuid,
+                    "content": content,
+                    "mood": int(mood),
+                    "embedding": embedding,
+                }
+            )
+            .execute()
+        )
 
         print(f"Indexed journal entry {journal_id} in Supabase pgvector")
     except Exception as e:
@@ -95,11 +103,14 @@ async def query_journal_memory(query_text: str, n_results: int = 3):
             embedding = [float(x) for x in embedding]
 
         # 2. Call RPC match_journals function in Supabase
-        res = await supabase_db.client.rpc("match_journals", {
-            "query_embedding": embedding,
-            "match_threshold": 0.0,
-            "match_count": n_results
-        }).execute()
+        res = await supabase_db.client.rpc(
+            "match_journals",
+            {
+                "query_embedding": embedding,
+                "match_threshold": 0.0,
+                "match_count": n_results,
+            },
+        ).execute()
 
         ids = []
         documents = []
@@ -111,21 +122,26 @@ async def query_journal_memory(query_text: str, n_results: int = 3):
                 mongo_id = uuid_to_mongo_id(row["id"])
                 ids.append(mongo_id)
                 documents.append(row["content"])
-                metadatas.append({
-                    "mood": row["mood"],
-                    "timestamp": ""  # Will be enriched below
-                })
+                metadatas.append(
+                    {
+                        "mood": row["mood"],
+                        "timestamp": "",  # Will be enriched below
+                    }
+                )
                 # Similarity = 1 - Cosine Distance. So distance = 1 - similarity.
                 distances.append(float(1.0 - row["similarity"]))
 
             # 3. Enrich with MongoDB exact metadata if MongoDB is connected
             if db.client and ids:
                 from bson import ObjectId
+
                 try:
                     mongo_ids = [ObjectId(id_str) for id_str in ids]
-                    db_entries = await db.client["evosan_db"]["journal_entries"].find(
-                        {"_id": {"$in": mongo_ids}}
-                    ).to_list(length=len(ids))
+                    db_entries = (
+                        await db.client["evosan_db"]["journal_entries"]
+                        .find({"_id": {"$in": mongo_ids}})
+                        .to_list(length=len(ids))
+                    )
 
                     entry_map = {str(e["_id"]): e for e in db_entries}
 
@@ -145,7 +161,7 @@ async def query_journal_memory(query_text: str, n_results: int = 3):
             "ids": [ids],
             "documents": [documents],
             "metadatas": [metadatas],
-            "distances": [distances]
+            "distances": [distances],
         }
 
     except Exception as e:

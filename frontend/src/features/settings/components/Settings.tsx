@@ -47,7 +47,15 @@ const TabButton = ({ active, onClick, label, icon }: TabButtonProps) => (
   </button>
 );
 
-const SettingCard = ({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) => (
+const SettingCard = ({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  children: ReactNode;
+}) => (
   <section className="evosan-glass-card rounded-2xl p-6 space-y-4">
     <div className="pb-3 border-b border-slate-200/80 dark:border-white/[0.06]">
       <h3 className="text-xs font-mono font-semibold uppercase tracking-[0.16em] text-slate-700 dark:text-zinc-200">
@@ -200,7 +208,9 @@ export default function Settings() {
     } catch (error: unknown) {
       const errObj = error as { data?: { error?: string }; message?: string };
       console.error(error);
-      toast.error('GitHub Sync Failed: ' + (errObj.data?.error || errObj.message || 'Unknown error'));
+      toast.error(
+        'GitHub Sync Failed: ' + (errObj.data?.error || errObj.message || 'Unknown error')
+      );
     }
   };
 
@@ -215,7 +225,9 @@ export default function Settings() {
     } catch (error: unknown) {
       const errObj = error as { data?: { error?: string }; message?: string };
       console.error(error);
-      toast.error('WakaTime Sync Failed: ' + (errObj.data?.error || errObj.message || 'Unknown error'));
+      toast.error(
+        'WakaTime Sync Failed: ' + (errObj.data?.error || errObj.message || 'Unknown error')
+      );
     }
   };
 
@@ -473,7 +485,11 @@ export default function Settings() {
                 disabled={isSyncingGh}
                 className="evosan-cta-btn rounded-xl px-5 py-2.5 text-xs font-semibold flex items-center gap-2 disabled:opacity-50 cursor-pointer"
               >
-                {isSyncingGh ? <Activity className="animate-spin" size={14} /> : <Check size={14} />}
+                {isSyncingGh ? (
+                  <Activity className="animate-spin" size={14} />
+                ) : (
+                  <Check size={14} />
+                )}
                 {isSyncingGh ? 'Syncing...' : 'Sync GitHub & Update Habits'}
               </button>
             </div>

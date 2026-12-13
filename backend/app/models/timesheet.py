@@ -12,8 +12,13 @@ class TimesheetRecord(BaseModel):
     project: str = Field(default="Unassigned", description="Project or Week identifier")
     task: str = Field(..., description="Task Name or Category")
     status: str = Field(default="Completed", description="Status of the task")
-    work_type: str = Field(default="Regular Work", description="Type of work (Regular Work or Additional Effort)")
-    duration: str = Field(default="00:00:00", description="Duration spent (e.g. 03:10:00)")
+    work_type: str = Field(
+        default="Regular Work",
+        description="Type of work (Regular Work or Additional Effort)",
+    )
+    duration: str = Field(
+        default="00:00:00", description="Duration spent (e.g. 03:10:00)"
+    )
     description: str = Field(default="", description="Detailed work done")
     blockers: str = Field(default="", description="Blockers or notes")
     created_at: datetime = Field(default_factory=datetime.now)
@@ -31,6 +36,6 @@ class TimesheetRecord(BaseModel):
                 "duration": "03:10:00",
                 "description": "1. Scaffolded the new NestJS backend codebase...",
                 "blockers": "None",
-                "created_at": "2026-07-11T10:00:00"
+                "created_at": "2026-07-11T10:00:00",
             }
         }

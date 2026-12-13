@@ -38,7 +38,9 @@ async def _find_user_by_email(db: AsyncIOMotorDatabase, email: str) -> dict | No
     )
 
 
-@router.post("/signup", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/signup", response_model=UserResponse, status_code=status.HTTP_201_CREATED
+)
 async def signup(user_in: UserCreate, db: AsyncIOMotorDatabase = Depends(get_database)):
     normalized_email = _normalize_email(user_in.email)
     existing_user = await _find_user_by_email(db, normalized_email)
@@ -67,7 +69,9 @@ async def login(
     db: AsyncIOMotorDatabase = Depends(get_database),
 ):
     user = await _find_user_by_email(db, form_data.username)
-    if not user or not verify_password(form_data.password, user.get("hashed_password", "")):
+    if not user or not verify_password(
+        form_data.password, user.get("hashed_password", "")
+    ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password",

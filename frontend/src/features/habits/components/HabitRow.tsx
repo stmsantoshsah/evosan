@@ -59,7 +59,11 @@ export const HabitRow = ({
           }`}
         >
           {completed ? (
-            <Check size={20} strokeWidth={2.75} className="text-emerald-600 dark:text-emerald-400" />
+            <Check
+              size={20}
+              strokeWidth={2.75}
+              className="text-emerald-600 dark:text-emerald-400"
+            />
           ) : (
             <div className="w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-zinc-600 transition-colors" />
           )}
@@ -96,7 +100,8 @@ export const HabitRow = ({
               {streak} day streak
             </span>
             <span className="text-slate-400 dark:text-zinc-500">
-              7d consistency: <strong className="text-slate-600 dark:text-zinc-300">{completedInWindow}/7</strong>
+              7d consistency:{' '}
+              <strong className="text-slate-600 dark:text-zinc-300">{completedInWindow}/7</strong>
             </span>
           </div>
         </div>

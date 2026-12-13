@@ -50,6 +50,7 @@ async def pymongo_exception_handler(_request: Request, exc: PyMongoError):
         },
     )
 
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],

@@ -309,8 +309,8 @@ export default function BragLogPage() {
             Brag Log &amp; Appraisal Planner
           </h1>
           <p className="text-sm text-slate-500 dark:text-zinc-400 leading-relaxed">
-            Capture weekly engineering wins, separate regular work from side projects, and synthesize
-            structured executive performance reviews.
+            Capture weekly engineering wins, separate regular work from side projects, and
+            synthesize structured executive performance reviews.
           </p>
         </div>
 
@@ -541,7 +541,10 @@ export default function BragLogPage() {
                           </p>
                           <div className="flex flex-wrap items-center gap-3 text-[10px] font-mono text-slate-500 dark:text-zinc-400 pt-1.5 border-t border-slate-200/60 dark:border-white/[0.06]">
                             <span>
-                              Project: <strong className="text-slate-700 dark:text-zinc-200">{draft.project_name}</strong>
+                              Project:{' '}
+                              <strong className="text-slate-700 dark:text-zinc-200">
+                                {draft.project_name}
+                              </strong>
                             </span>
                             {draft.impact_metrics && (
                               <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
@@ -600,9 +603,7 @@ export default function BragLogPage() {
               <select
                 value={appraisalCategory}
                 onChange={(e) =>
-                  setAppraisalCategory(
-                    e.target.value as 'Regular Work' | 'Side Project' | 'All'
-                  )
+                  setAppraisalCategory(e.target.value as 'Regular Work' | 'Side Project' | 'All')
                 }
                 className={inputClass}
               >
@@ -620,9 +621,7 @@ export default function BragLogPage() {
             className="w-full rounded-xl py-3 px-4 text-xs font-semibold tracking-wide flex items-center justify-center gap-2 border border-emerald-500/30 bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm shadow-emerald-600/15 transition-all disabled:opacity-45 disabled:pointer-events-none cursor-pointer"
           >
             <Sparkles size={15} className={isSynthesizing ? 'animate-spin' : ''} />
-            {isSynthesizing
-              ? 'Compiling Performance Dossier...'
-              : 'Compile Appraisal Review'}
+            {isSynthesizing ? 'Compiling Performance Dossier...' : 'Compile Appraisal Review'}
           </button>
 
           {/* Synthesized Dossier or Executive Empty State */}
@@ -682,10 +681,20 @@ export default function BragLogPage() {
               </div>
               <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                 <span className="text-[10px] font-mono uppercase tracking-wider px-2.5 py-1 rounded-md border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-white/[0.03] text-slate-500 dark:text-zinc-400">
-                  Scope: {appraisalCategory === 'Regular Work' ? 'Company Only' : appraisalCategory === 'Side Project' ? 'Side Projects' : 'All Logs'}
+                  Scope:{' '}
+                  {appraisalCategory === 'Regular Work'
+                    ? 'Company Only'
+                    : appraisalCategory === 'Side Project'
+                      ? 'Side Projects'
+                      : 'All Logs'}
                 </span>
                 <span className="text-[10px] font-mono uppercase tracking-wider px-2.5 py-1 rounded-md border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-white/[0.03] text-slate-500 dark:text-zinc-400">
-                  Eligible Entries: {appraisalCategory === 'All' ? totalCount : appraisalCategory === 'Regular Work' ? regularCount : sideCount}
+                  Eligible Entries:{' '}
+                  {appraisalCategory === 'All'
+                    ? totalCount
+                    : appraisalCategory === 'Regular Work'
+                      ? regularCount
+                      : sideCount}
                 </span>
               </div>
             </div>

@@ -29,8 +29,7 @@ export default function InsightsPanel() {
   }
 
   const insights = data?.insights || [];
-  const sourceLabel =
-    data?.source === 'ai' ? 'AI Correlation Sync' : 'Live Telemetry Engine';
+  const sourceLabel = data?.source === 'ai' ? 'AI Correlation Sync' : 'Live Telemetry Engine';
 
   return (
     <div className="evosan-glass-card rounded-2xl p-5 relative overflow-hidden group">
@@ -89,9 +88,7 @@ export default function InsightsPanel() {
               className="flex gap-2.5 items-start p-3 rounded-xl border border-slate-200/80 dark:border-white/[0.07] bg-slate-50/70 dark:bg-white/[0.025]"
             >
               <TrendingUp className="text-emerald-500 mt-0.5 shrink-0" size={14} />
-              <p className="text-xs text-slate-700 dark:text-zinc-300 leading-relaxed">
-                {insight}
-              </p>
+              <p className="text-xs text-slate-700 dark:text-zinc-300 leading-relaxed">{insight}</p>
             </div>
           ))}
         </div>

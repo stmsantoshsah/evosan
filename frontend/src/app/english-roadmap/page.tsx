@@ -557,7 +557,11 @@ export default function EnglishPrepRoadmap() {
             >
               <SubIcon
                 size={14}
-                className={isActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400 dark:text-zinc-500'}
+                className={
+                  isActive
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-slate-400 dark:text-zinc-500'
+                }
               />
               <span>{subject.name}</span>
 

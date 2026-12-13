@@ -183,7 +183,10 @@ export default function Health() {
                       : 'text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'
                   }`}
                 >
-                  <Dumbbell size={15} className={activeTab === 'workout' ? 'text-emerald-500' : ''} />
+                  <Dumbbell
+                    size={15}
+                    className={activeTab === 'workout' ? 'text-emerald-500' : ''}
+                  />
                   Workout Log
                 </button>
                 <button
@@ -195,7 +198,10 @@ export default function Health() {
                       : 'text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'
                   }`}
                 >
-                  <Utensils size={15} className={activeTab === 'nutrition' ? 'text-cyan-500' : ''} />
+                  <Utensils
+                    size={15}
+                    className={activeTab === 'nutrition' ? 'text-cyan-500' : ''}
+                  />
                   Nutrition &amp; Hydration
                 </button>
               </div>

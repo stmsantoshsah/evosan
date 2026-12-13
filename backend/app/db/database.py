@@ -68,7 +68,9 @@ async def connect_to_mongo():
             db.client.close()
             db.client = None
         print(f"CONNECTION FAILED: {e}")
-        print("ACTION REQUIRED: Check your MONGODB_URL, DNS/internet access, or MongoDB Atlas Network Access IP Whitelist.")
+        print(
+            "ACTION REQUIRED: Check your MONGODB_URL, DNS/internet access, or MongoDB Atlas Network Access IP Whitelist."
+        )
 
 
 async def close_mongo_connection():

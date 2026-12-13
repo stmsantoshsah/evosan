@@ -17,7 +17,9 @@ async def get_weekly_stats(date_str: str | None = Query(default=None)):
     except ValueError:
         today_dt = datetime.now().date()
 
-    dates = [(today_dt - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(6, -1, -1)]
+    dates = [
+        (today_dt - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(6, -1, -1)
+    ]
     start_date = dates[0]
 
     journal_task = (

@@ -19,8 +19,7 @@ TEMP_DIR.mkdir(exist_ok=True)
 
 @router.post("/stream")
 async def stream_chat_response(
-    message: str = Form(...),
-    user_id: str = Form("default_user")
+    message: str = Form(...), user_id: str = Form("default_user")
 ):
     """
     Accepts text input, executes the stateful LangGraph coaching agent,
@@ -33,10 +32,9 @@ async def stream_chat_response(
         try:
             # 1. Run the LangGraph to collect context (retrieval phase)
             # This is extremely fast because it runs local SQL / metrics gathers
-            state = await chatbot_agent.ainvoke({
-                "messages": [HumanMessage(content=message)],
-                "user_id": user_id
-            })
+            state = await chatbot_agent.ainvoke(
+                {"messages": [HumanMessage(content=message)], "user_id": user_id}
+            )
 
             # Extract generated context metrics
             context = state.get("context", {})
@@ -82,8 +80,7 @@ async def stream_chat_response(
 
 @router.post("/voice")
 async def process_voice_chat(
-    file: UploadFile = File(...),
-    user_id: str = Form("default_user")
+    file: UploadFile = File(...), user_id: str = Form("default_user")
 ):
     """
     Accepts a compressed WebM/WAV voice recording:
@@ -105,22 +102,19 @@ async def process_voice_chat(
         transcript = await transcribe_audio_file(file_path, file.filename)
 
         if not transcript.strip():
-            raise HTTPException(status_code=422, detail="Vocal amplitude too low to transcribe")
+            raise HTTPException(
+                status_code=422, detail="Vocal amplitude too low to transcribe"
+            )
 
         # 3. Execute stateful chatbot agent
-        state = await chatbot_agent.ainvoke({
-            "messages": [HumanMessage(content=transcript)],
-            "user_id": user_id
-        })
+        state = await chatbot_agent.ainvoke(
+            {"messages": [HumanMessage(content=transcript)], "user_id": user_id}
+        )
 
         # 4. Extract response from final graph message
         final_message = state["messages"][-1].content
 
-        return {
-            "transcript": transcript,
-            "response": final_message,
-            "user_id": user_id
-        }
+        return {"transcript": transcript, "response": final_message, "user_id": user_id}
 
     except Exception as e:
         print(f"Voice Chat API Error: {e}")

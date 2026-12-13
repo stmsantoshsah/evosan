@@ -33,7 +33,7 @@ async def ingest_sheet_by_sheet():
 
     groq_client = AsyncGroq(api_key=GROQ_API_KEY)
 
-    last_valid_project = 'Power dental studio'
+    last_valid_project = "Power dental studio"
     last_valid_date = datetime.now().strftime("%Y-%m-%d")
 
     # Define the order of sheets to process if needed, or just process all
@@ -42,13 +42,13 @@ async def ingest_sheet_by_sheet():
 
     for sheet_name, sheet_df in dfs.items():
         print(f"\n--- Processing Sheet: {sheet_name} ---")
-        sheet_df = sheet_df.dropna(how='all')
+        sheet_df = sheet_df.dropna(how="all")
         if sheet_df.empty:
             print("Sheet is empty. Skipping.")
             continue
 
         headers = list(sheet_df.columns)
-        sample_data = sheet_df.head(2).to_dict(orient='records')
+        sample_data = sheet_df.head(2).to_dict(orient="records")
 
         prompt = f"""
 You are a Smart Data Mapper.
@@ -80,8 +80,11 @@ Example:
 """
         completion = await groq_client.chat.completions.create(
             messages=[
-                {"role": "system", "content": "You are a precise data mapper who outputs strictly valid JSON objects."},
-                {"role": "user", "content": prompt}
+                {
+                    "role": "system",
+                    "content": "You are a precise data mapper who outputs strictly valid JSON objects.",
+                },
+                {"role": "user", "content": prompt},
             ],
             model="llama-3.3-70b-versatile",
             max_tokens=1000,
@@ -104,7 +107,7 @@ Example:
             print(f"Failed to parse AI response for {sheet_name}: {raw_content}")
             continue
 
-        def get_mapped_val(row, field, default_fallback='', field_map=mapping):
+        def get_mapped_val(row, field, default_fallback="", field_map=mapping):
             mapping_val = field_map.get(field)
             if not mapping_val:
                 return default_fallback
@@ -117,23 +120,40 @@ Example:
 
         records = []
         for _index, row in sheet_df.iterrows():
-            row_text = " ".join([str(v).lower() for v in row.values if not pd.isna(v)]).replace("-", " ")
-            is_off_day = "weekly off" in row_text or "leave" in row_text or "holiday" in row_text or "sunday" in row_text or "week off" in row_text
+            row_text = " ".join(
+                [str(v).lower() for v in row.values if not pd.isna(v)]
+            ).replace("-", " ")
+            is_off_day = (
+                "weekly off" in row_text
+                or "leave" in row_text
+                or "holiday" in row_text
+                or "sunday" in row_text
+                or "week off" in row_text
+            )
 
             has_content = False
-            for field in ['task', 'project', 'description']:
+            for field in ["task", "project", "description"]:
                 mapping_val = mapping.get(field)
                 if mapping_val and not str(mapping_val).startswith("DEFAULT: "):
                     val = row.get(mapping_val)
-                    if not pd.isna(val) and str(val).strip().lower() not in ['', 'nan', 'none']:
+                    if not pd.isna(val) and str(val).strip().lower() not in [
+                        "",
+                        "nan",
+                        "none",
+                    ]:
                         has_content = True
                         break
 
             if not has_content and not is_off_day:
                 continue
 
-            raw_date = get_mapped_val(row, 'date', None)
-            if not raw_date or str(raw_date).strip().lower() in ['nan', 'nat', 'none', '']:
+            raw_date = get_mapped_val(row, "date", None)
+            if not raw_date or str(raw_date).strip().lower() in [
+                "nan",
+                "nat",
+                "none",
+                "",
+            ]:
                 date_val = last_valid_date
             else:
                 try:
@@ -154,49 +174,64 @@ Example:
                 year, month, day = now.year, now.month, now.day
                 date_val = now.strftime("%Y-%m-%d")
 
-            duration_val = get_mapped_val(row, 'duration', '00:00:00')
-            if duration_val == 'nan' or not duration_val:
-                duration_val = '00:00:00'
+            duration_val = get_mapped_val(row, "duration", "00:00:00")
+            if duration_val == "nan" or not duration_val:
+                duration_val = "00:00:00"
             if "0 days" in duration_val:
                 duration_val = duration_val.replace("0 days ", "")
 
             # Project mapping
-            project_val = get_mapped_val(row, 'project', '')
+            project_val = get_mapped_val(row, "project", "")
 
-            task_val = get_mapped_val(row, 'task', '')
-            if not task_val or task_val.lower() in ['unknown task', 'unknown', 'null', 'none']:
-                desc_val = get_mapped_val(row, 'description', '')
-                if desc_val and desc_val.lower() not in ['nan', 'none']:
+            task_val = get_mapped_val(row, "task", "")
+            if not task_val or task_val.lower() in [
+                "unknown task",
+                "unknown",
+                "null",
+                "none",
+            ]:
+                desc_val = get_mapped_val(row, "description", "")
+                if desc_val and desc_val.lower() not in ["nan", "none"]:
                     task_val = desc_val
                 else:
-                    task_val = 'Unknown Task'
+                    task_val = "Unknown Task"
 
             import re
-            row_text_upper = " ".join([str(v) for v in row.values if not pd.isna(v)]).upper()
+
+            row_text_upper = " ".join(
+                [str(v) for v in row.values if not pd.isna(v)]
+            ).upper()
 
             if re.search(r"\bSA-\d+", row_text_upper):
-                project_val = 'Spend-agent-handoff'
+                project_val = "Spend-agent-handoff"
             elif re.search(r"\bPDS-\d+", row_text_upper):
-                project_val = 'Power dental studio'
+                project_val = "Power dental studio"
 
             match = re.search(r"Project:\s*\[(.*?)\]", str(task_val), re.IGNORECASE)
             if not match:
-                desc_val = get_mapped_val(row, 'description', '')
+                desc_val = get_mapped_val(row, "description", "")
                 match = re.search(r"Project:\s*\[(.*?)\]", str(desc_val), re.IGNORECASE)
 
             if match:
                 extracted_proj = match.group(1).strip()
-                if extracted_proj.lower() == 'capture411':
-                    project_val = 'Capture-411'
+                if extracted_proj.lower() == "capture411":
+                    project_val = "Capture-411"
                 else:
                     project_val = extracted_proj
 
-            if not project_val or project_val.lower() in ['unassigned', 'unknown', 'unknown project', 'project not found', 'null', 'none']:
+            if not project_val or project_val.lower() in [
+                "unassigned",
+                "unknown",
+                "unknown project",
+                "project not found",
+                "null",
+                "none",
+            ]:
                 project_val = last_valid_project
             else:
                 last_valid_project = project_val
 
-            status_val = get_mapped_val(row, 'status', 'Completed')
+            status_val = get_mapped_val(row, "status", "Completed")
 
             if is_off_day:
                 task_val = "Weekly Off"
@@ -216,9 +251,9 @@ Example:
                 "status": status_val,
                 "work_type": work_type,
                 "duration": duration_val,
-                "description": get_mapped_val(row, 'description', ''),
-                "blockers": get_mapped_val(row, 'blockers', ''),
-                "created_at": datetime.now()
+                "description": get_mapped_val(row, "description", ""),
+                "blockers": get_mapped_val(row, "blockers", ""),
+                "created_at": datetime.now(),
             }
             records.append(record)
 
@@ -228,6 +263,7 @@ Example:
             total_inserted += len(records)
 
     print(f"\n✅ Finished! Successfully ingested {total_inserted} total records.")
+
 
 if __name__ == "__main__":
     asyncio.run(ingest_sheet_by_sheet())

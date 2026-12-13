@@ -226,7 +226,9 @@ export default function Insights() {
             <span className="block text-[10px] font-mono uppercase tracking-[0.16em] text-slate-500 dark:text-zinc-400">
               {analysis ? 'Weekly Optimization' : 'Baseline Readiness'}
             </span>
-            <span className={`mt-1.5 block text-3xl font-bold font-mono tabular-nums ${scoreAccentClass}`}>
+            <span
+              className={`mt-1.5 block text-3xl font-bold font-mono tabular-nums ${scoreAccentClass}`}
+            >
               {baselineScore}%
             </span>
           </div>
@@ -329,7 +331,8 @@ export default function Insights() {
                     <Zap size={12} /> Flow Trigger
                   </span>
                   <p className="text-xs text-slate-700 dark:text-zinc-300 leading-relaxed">
-                    {correlations.neural_analysis.flow || 'Collect additional daily logs to map peak triggers.'}
+                    {correlations.neural_analysis.flow ||
+                      'Collect additional daily logs to map peak triggers.'}
                   </p>
                 </div>
 
@@ -427,8 +430,8 @@ export default function Insights() {
                     3. Mission Deployment
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-zinc-400 leading-relaxed">
-                    Generates a concrete directive you can push straight to tomorrow&apos;s Operations
-                    queue.
+                    Generates a concrete directive you can push straight to tomorrow&apos;s
+                    Operations queue.
                   </p>
                 </div>
               </div>
@@ -589,7 +592,10 @@ export default function Insights() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-7 gap-3">
             {weeklyStats.map((entry, idx) => {
-              const habitWidth = Math.min(100, Math.round(((entry.habits || 0) / maxWeeklyHabits) * 100));
+              const habitWidth = Math.min(
+                100,
+                Math.round(((entry.habits || 0) / maxWeeklyHabits) * 100)
+              );
               const moodWidth = Math.min(100, Math.round(((entry.mood || 0) / 10) * 100));
               return (
                 <div

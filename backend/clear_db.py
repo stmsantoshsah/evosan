@@ -12,5 +12,6 @@ async def clear():
     result = await client["evosan_db"]["timesheets"].delete_many({})
     print(f"Deleted {result.deleted_count} records.")
 
+
 if __name__ == "__main__":
     asyncio.run(clear())

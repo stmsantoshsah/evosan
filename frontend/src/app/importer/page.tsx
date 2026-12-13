@@ -541,14 +541,23 @@ export default function ImporterPage() {
             <tbody className="divide-y divide-slate-200/70 dark:divide-white/[0.06] text-slate-800 dark:text-zinc-200">
               {isLoadingDB ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-12 text-center text-slate-500 dark:text-zinc-400">
-                    <Loader2 className="animate-spin inline-block mr-2 text-emerald-500" size={16} />
+                  <td
+                    colSpan={6}
+                    className="px-4 py-12 text-center text-slate-500 dark:text-zinc-400"
+                  >
+                    <Loader2
+                      className="animate-spin inline-block mr-2 text-emerald-500"
+                      size={16}
+                    />
                     Loading database records...
                   </td>
                 </tr>
               ) : dbRecords.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-12 text-center text-slate-500 dark:text-zinc-400">
+                  <td
+                    colSpan={6}
+                    className="px-4 py-12 text-center text-slate-500 dark:text-zinc-400"
+                  >
                     No records found. Adjust filters or upload a spreadsheet above.
                   </td>
                 </tr>

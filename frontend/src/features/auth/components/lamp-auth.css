@@ -185,7 +185,12 @@
 
 .lamp-auth-root.is-on .lamp-hairline {
   width: 46px;
-  background: linear-gradient(90deg, transparent, hsla(var(--lamp-hue), 75%, 65%, 0.65), transparent);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    hsla(var(--lamp-hue), 75%, 65%, 0.65),
+    transparent
+  );
 }
 
 .lamp-brand-greeting {
@@ -1406,12 +1411,7 @@
   left: -60%;
   width: 45%;
   height: 140%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.42),
-    transparent
-  );
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42), transparent);
   transform: skewX(-22deg);
   transition: left 0.65s var(--lamp-ease-spring);
   pointer-events: none;

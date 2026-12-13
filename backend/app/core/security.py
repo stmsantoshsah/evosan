@@ -7,7 +7,9 @@ from jose import jwt
 from app.core.config import settings
 
 
-def create_access_token(subject: str | Any, expires_delta: timedelta | None = None) -> str:
+def create_access_token(
+    subject: str | Any, expires_delta: timedelta | None = None
+) -> str:
     now = datetime.now(UTC)
     if expires_delta:
         expire = now + expires_delta

@@ -20,9 +20,7 @@ const PRCard = ({ title, value, date, icon }: PRCardProps) => (
       <div className="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-zinc-100">
         {value}
       </div>
-      <div className="text-[10px] text-slate-400 dark:text-zinc-500 font-mono mt-0.5">
-        {date}
-      </div>
+      <div className="text-[10px] text-slate-400 dark:text-zinc-500 font-mono mt-0.5">{date}</div>
     </div>
   </div>
 );

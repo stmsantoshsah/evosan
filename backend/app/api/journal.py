@@ -21,12 +21,16 @@ async def create_journal_entry(entry: JournalEntry):
 
     # Sync with ChromaDB Vector Store
     inserted_id = str(new_entry.inserted_id)
-    timestamp_str = entry.created_at.isoformat() if isinstance(entry.created_at, datetime) else str(entry.created_at)
+    timestamp_str = (
+        entry.created_at.isoformat()
+        if isinstance(entry.created_at, datetime)
+        else str(entry.created_at)
+    )
     await upsert_journal_vector(
         journal_id=inserted_id,
         content=entry.content,
         mood=entry.mood,
-        timestamp=timestamp_str
+        timestamp=timestamp_str,
     )
 
     return {"id": inserted_id, "message": "Journal entry created and synchronized"}
@@ -72,7 +76,7 @@ async def search_journal_memory(query: str):
         if not documents:
             return {
                 "matches": [],
-                "synthesis": "No historical memory paths detected yet. Begin committing daily logs to populate your neural database."
+                "synthesis": "No historical memory paths detected yet. Begin committing daily logs to populate your neural database.",
             }
 
         # 2. Build matches list and context string
@@ -84,7 +88,7 @@ async def search_journal_memory(query: str):
                 "content": documents[i],
                 "mood": metadatas[i].get("mood") if metadatas[i] else 5,
                 "timestamp": metadatas[i].get("timestamp") if metadatas[i] else "",
-                "distance": float(distances[i]) if distances else 0.0
+                "distance": float(distances[i]) if distances else 0.0,
             }
             matches.append(match_item)
             context_str += f"- Log entry from {match_item['timestamp']} (Cognitive Mood State: {match_item['mood']}/10): {match_item['content']}\n"
@@ -108,19 +112,22 @@ async def search_journal_memory(query: str):
         client = AsyncGroq(api_key=settings.GROQ_API_KEY)
         completion = await client.chat.completions.create(
             messages=[
-                {"role": "system", "content": "You are a Senior Executive Coach and Cognitive Systems Analyst."},
-                {"role": "user", "content": prompt}
+                {
+                    "role": "system",
+                    "content": "You are a Senior Executive Coach and Cognitive Systems Analyst.",
+                },
+                {"role": "user", "content": prompt},
             ],
             model="llama-3.3-70b-versatile",
             max_tokens=800,
         )
         synthesis = completion.choices[0].message.content
 
-        return {
-            "matches": matches,
-            "synthesis": synthesis
-        }
+        return {"matches": matches, "synthesis": synthesis}
 
     except Exception as e:
         print(f"RAG Semantic Search Error: {e}")
-        return {"matches": [], "synthesis": f"Error performing semantic query synthesis: {str(e)}"}
+        return {
+            "matches": [],
+            "synthesis": f"Error performing semantic query synthesis: {str(e)}",
+        }

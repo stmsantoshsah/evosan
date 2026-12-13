@@ -86,8 +86,7 @@ export default function Dashboard() {
 
   const habitsDone = summary?.habits_done ?? habits.filter((h) => h.completed).length;
   const totalHabits = summary?.total_habits ?? habits.length;
-  const lastMood =
-    summary?.mood && summary.mood > 0 ? summary.mood : (journals[0]?.mood ?? 0);
+  const lastMood = summary?.mood && summary.mood > 0 ? summary.mood : (journals[0]?.mood ?? 0);
   const streak = summary?.streak ?? 0;
   const waterIntake = summary?.water ?? 0;
 
@@ -163,7 +162,9 @@ export default function Dashboard() {
 
             {recentJournals.length === 0 ? (
               <div className="p-4 rounded-xl bg-slate-50/90 dark:bg-black/35 border border-slate-200/80 dark:border-white/8 text-xs text-muted-foreground flex items-center justify-between">
-                <span>No reflections logged yet. Capture today&apos;s thoughts to train recall.</span>
+                <span>
+                  No reflections logged yet. Capture today&apos;s thoughts to train recall.
+                </span>
                 <Link
                   href="/journal"
                   className="text-emerald-600 dark:text-emerald-400 font-semibold hover:underline ml-3 shrink-0"

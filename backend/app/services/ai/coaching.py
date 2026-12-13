@@ -91,7 +91,11 @@ def _build_deterministic_weekly_insight(
 
     pattern = (
         f"Logged {total_habits_done} habit completions across the last 7 days"
-        + (f" with {avg_mood}/10 average mood across {len(journals)} reflections" if journals else "")
+        + (
+            f" with {avg_mood}/10 average mood across {len(journals)} reflections"
+            if journals
+            else ""
+        )
         + (f" and {len(workouts)} training sessions." if workouts else ".")
     )
 
@@ -102,8 +106,12 @@ def _build_deterministic_weekly_insight(
         friction = "No workouts recorded this week; physical output cadence is currently below target."
         directive = "Block 30 minutes for physical training tomorrow to restore recovery momentum."
     elif not nutrition:
-        friction = "Nutrition and hydration telemetry were omitted across the 7-day window."
-        directive = "Log protein and water intake alongside tomorrow's morning Boot Sequence."
+        friction = (
+            "Nutrition and hydration telemetry were omitted across the 7-day window."
+        )
+        directive = (
+            "Log protein and water intake alongside tomorrow's morning Boot Sequence."
+        )
     else:
         friction = f"Habit adherence stands at {habit_pct}% against defined weekly protocol capacity."
         directive = "Complete your highest-leverage morning habits before checking messages tomorrow."
@@ -132,14 +140,30 @@ async def generate_weekly_insight() -> dict:
             .sort("created_at", -1)
             .to_list(length=30)
         )
-        h_task = db.client["evosan_db"]["habit_logs"].find({"date": str_date_query}).to_list(length=200)
-        w_task = db.client["evosan_db"]["workouts"].find({"date": str_date_query}).to_list(length=14)
-        n_task = db.client["evosan_db"]["nutrition"].find({"date": str_date_query}).to_list(length=14)
+        h_task = (
+            db.client["evosan_db"]["habit_logs"]
+            .find({"date": str_date_query})
+            .to_list(length=200)
+        )
+        w_task = (
+            db.client["evosan_db"]["workouts"]
+            .find({"date": str_date_query})
+            .to_list(length=14)
+        )
+        n_task = (
+            db.client["evosan_db"]["nutrition"]
+            .find({"date": str_date_query})
+            .to_list(length=14)
+        )
         total_h_task = db.client["evosan_db"]["habits"].count_documents({})
 
-        journals, habit_logs, workouts, nutrition, total_habits_defined = await asyncio.gather(
-            j_task, h_task, w_task, n_task, total_h_task
-        )
+        (
+            journals,
+            habit_logs,
+            workouts,
+            nutrition,
+            total_habits_defined,
+        ) = await asyncio.gather(j_task, h_task, w_task, n_task, total_h_task)
     except Exception as e:
         logging.error(f"Error fetching weekly insight streams: {e}")
         return {
@@ -203,7 +227,10 @@ async def generate_weekly_insight() -> dict:
     try:
         chat_completion = await groq_client.chat.completions.create(
             messages=[
-                {"role": "system", "content": "You are a tactical analysis AI. Return JSON only."},
+                {
+                    "role": "system",
+                    "content": "You are a tactical analysis AI. Return JSON only.",
+                },
                 {"role": "user", "content": prompt},
             ],
             model="llama-3.3-70b-versatile",

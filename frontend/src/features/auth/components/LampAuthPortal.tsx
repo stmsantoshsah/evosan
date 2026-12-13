@@ -257,7 +257,10 @@ export default function LampAuthPortal({
           renderCordOffset(curX, curY);
         } else {
           const eased = 1 - Math.pow(1 - t, 3);
-          renderCordOffset(startX + (targetX - startX) * eased, startY + (targetY - startY) * eased);
+          renderCordOffset(
+            startX + (targetX - startX) * eased,
+            startY + (targetY - startY) * eased
+          );
         }
 
         if (t < 1) {
@@ -587,8 +590,16 @@ export default function LampAuthPortal({
 
                   <radialGradient id="evosanBulbGlow" cx="50%" cy="40%" r="55%">
                     <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
-                    <stop offset="35%" stopColor="hsl(var(--lamp-hue), 95%, 70%)" stopOpacity="0.9" />
-                    <stop offset="100%" stopColor="hsl(var(--lamp-hue), 90%, 50%)" stopOpacity="0" />
+                    <stop
+                      offset="35%"
+                      stopColor="hsl(var(--lamp-hue), 95%, 70%)"
+                      stopOpacity="0.9"
+                    />
+                    <stop
+                      offset="100%"
+                      stopColor="hsl(var(--lamp-hue), 90%, 50%)"
+                      stopOpacity="0"
+                    />
                   </radialGradient>
 
                   <linearGradient
@@ -870,11 +881,16 @@ export default function LampAuthPortal({
                 noValidate
               >
                 {/* Register-only: Full Name (smooth accordion) */}
-                <div className={`lamp-collapsible ${isRegister ? 'is-open' : ''}`} aria-hidden={!isRegister}>
+                <div
+                  className={`lamp-collapsible ${isRegister ? 'is-open' : ''}`}
+                  aria-hidden={!isRegister}
+                >
                   <div className="lamp-collapsible-inner">
                     <div className="lamp-field-group">
                       <label htmlFor="lamp-fullName">Full Name</label>
-                      <div className={`lamp-input-wrap ${fieldErrors.fullName ? 'is-invalid' : ''}`}>
+                      <div
+                        className={`lamp-input-wrap ${fieldErrors.fullName ? 'is-invalid' : ''}`}
+                      >
                         <svg
                           className="lamp-field-icon"
                           viewBox="0 0 24 24"
@@ -988,14 +1004,24 @@ export default function LampAuthPortal({
                       onClick={() => setShowPassword((prev) => !prev)}
                     >
                       {showPassword ? (
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                        >
                           <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
                           <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
                           <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
                           <line x1="2" y1="2" x2="22" y2="22" />
                         </svg>
                       ) : (
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                        >
                           <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
                           <circle cx="12" cy="12" r="3" />
                         </svg>
@@ -1018,7 +1044,10 @@ export default function LampAuthPortal({
                 </div>
 
                 {/* Register-only: Confirm Password (smooth accordion) */}
-                <div className={`lamp-collapsible ${isRegister ? 'is-open' : ''}`} aria-hidden={!isRegister}>
+                <div
+                  className={`lamp-collapsible ${isRegister ? 'is-open' : ''}`}
+                  aria-hidden={!isRegister}
+                >
                   <div className="lamp-collapsible-inner">
                     <div className="lamp-field-group">
                       <label htmlFor="lamp-confirmPassword">Confirm Password</label>

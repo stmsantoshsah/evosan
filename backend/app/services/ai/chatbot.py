@@ -28,7 +28,7 @@ async def retrieve_mongodb_context(state: AgentState) -> dict:
     context_data = {
         "recent_habits": "No habits tracked in MongoDB yet.",
         "weekly_score": "No optimization score logged.",
-        "past_journals": "No historical memory found."
+        "past_journals": "No historical memory found.",
     }
 
     if not db.client:
@@ -41,10 +41,19 @@ async def retrieve_mongodb_context(state: AgentState) -> dict:
         habit_map = {str(h["_id"]): h["name"] for h in habits}
 
         # B. Fetch recent completed habit logs
-        logs_cursor = db.client["evosan_db"]["habit_logs"].find({"completed": True}).sort("date", -1).limit(5)
+        logs_cursor = (
+            db.client["evosan_db"]["habit_logs"]
+            .find({"completed": True})
+            .sort("date", -1)
+            .limit(5)
+        )
         logs = await logs_cursor.to_list(length=5)
-        done_habits = [habit_map[log["habit_id"]] for log in logs if log["habit_id"] in habit_map]
-        context_data["recent_habits"] = f"Completed recently: {', '.join(done_habits) if done_habits else 'None'}"
+        done_habits = [
+            habit_map[log["habit_id"]] for log in logs if log["habit_id"] in habit_map
+        ]
+        context_data["recent_habits"] = (
+            f"Completed recently: {', '.join(done_habits) if done_habits else 'None'}"
+        )
 
         # C. Calculate Optimization Score dynamically based on last 7 days
         # Get count of total habits defined
@@ -52,33 +61,49 @@ async def retrieve_mongodb_context(state: AgentState) -> dict:
 
         # Get count of completed habit logs in last 7 days
         seven_days_ago = (datetime.now() - timedelta(days=7)).strftime("%Y-%m-%d")
-        completed_logs_count = await db.client["evosan_db"]["habit_logs"].count_documents({
-            "date": {"$gte": seven_days_ago},
-            "completed": True
-        })
+        completed_logs_count = await db.client["evosan_db"][
+            "habit_logs"
+        ].count_documents({"date": {"$gte": seven_days_ago}, "completed": True})
 
         # Average mood in last 7 days
         seven_days_ago_iso = (datetime.now() - timedelta(days=7)).isoformat()
-        journal_cursor = db.client["evosan_db"]["journal_entries"].find({
-            "created_at": {"$gte": seven_days_ago_iso}
-        })
+        journal_cursor = db.client["evosan_db"]["journal_entries"].find(
+            {"created_at": {"$gte": seven_days_ago_iso}}
+        )
         journals_7d = await journal_cursor.to_list(length=20)
-        avg_mood = sum(j.get("mood", 5) for j in journals_7d) / len(journals_7d) if journals_7d else 5.0
+        avg_mood = (
+            sum(j.get("mood", 5) for j in journals_7d) / len(journals_7d)
+            if journals_7d
+            else 5.0
+        )
 
         # Optimization Score Calculation (Max 100):
         # 50 points max for habit consistency: (completed_logs / (total_habits * 7 days)) * 50
         # 50 points max for mood state: avg_mood * 5
-        habit_score = (completed_logs_count / (total_habits_count * 7) * 50) if total_habits_count > 0 else 25.0
+        habit_score = (
+            (completed_logs_count / (total_habits_count * 7) * 50)
+            if total_habits_count > 0
+            else 25.0
+        )
         mood_score = avg_mood * 5.0
         optimization_score = min(100, int(habit_score + mood_score))
-        context_data["weekly_score"] = f"Current Weekly Optimization Score: {optimization_score}/100"
+        context_data["weekly_score"] = (
+            f"Current Weekly Optimization Score: {optimization_score}/100"
+        )
 
         # D. Fetch latest 2 journals
-        journals_cursor = db.client["evosan_db"]["journal_entries"].find().sort("created_at", -1).limit(2)
+        journals_cursor = (
+            db.client["evosan_db"]["journal_entries"]
+            .find()
+            .sort("created_at", -1)
+            .limit(2)
+        )
         journals = await journals_cursor.to_list(length=2)
         if journals:
             past_texts = [j.get("content", "")[:120] for j in journals]
-            context_data["past_journals"] = f"User thoughts recently: {'; '.join(past_texts)}"
+            context_data["past_journals"] = (
+                f"User thoughts recently: {'; '.join(past_texts)}"
+            )
 
     except Exception as e:
         print(f"Error gathering MongoDB context in chatbot node: {e}")
@@ -123,7 +148,9 @@ async def generate_coaching_response(state: AgentState) -> dict:
         return {"messages": [response]}
     except Exception as e:
         print(f"Error in Llama chat model invocation: {e}")
-        fallback_msg = AIMessage(content="[System Link Warning: Connection to neural processing cores interrupted. Standby for manual routing.]")
+        fallback_msg = AIMessage(
+            content="[System Link Warning: Connection to neural processing cores interrupted. Standby for manual routing.]"
+        )
         return {"messages": [fallback_msg]}
 
 

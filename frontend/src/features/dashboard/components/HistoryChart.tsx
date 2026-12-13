@@ -24,7 +24,10 @@ export default function HistoryChart({ data }: { data: ChartEntry[] }) {
   const [filter, setFilter] = useState<MetricFilter>('all');
 
   const hasActivity = useMemo(
-    () => Boolean(data && data.length > 0 && data.some((d) => (d?.habits ?? 0) > 0 || (d?.mood ?? 0) > 0)),
+    () =>
+      Boolean(
+        data && data.length > 0 && data.some((d) => (d?.habits ?? 0) > 0 || (d?.mood ?? 0) > 0)
+      ),
     [data]
   );
 
@@ -47,7 +50,9 @@ export default function HistoryChart({ data }: { data: ChartEntry[] }) {
     const moodEntries = data.filter((item) => (item.mood || 0) > 0);
     const avg =
       moodEntries.length > 0
-        ? (moodEntries.reduce((acc, item) => acc + (item.mood ?? 0), 0) / moodEntries.length).toFixed(1)
+        ? (
+            moodEntries.reduce((acc, item) => acc + (item.mood ?? 0), 0) / moodEntries.length
+          ).toFixed(1)
         : '0.0';
     return { totalHabits: total, avgMood: avg };
   }, [data, hasActivity]);

@@ -23,4 +23,6 @@ async def transcribe_audio_file(file_path: Path, filename: str) -> str:
         return transcription.text
     except Exception as e:
         print(f"Error during Groq Whisper audio transcription: {e}")
-        raise HTTPException(status_code=500, detail=f"Transcription failed: {str(e)}") from e
+        raise HTTPException(
+            status_code=500, detail=f"Transcription failed: {str(e)}"
+        ) from e

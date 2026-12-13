@@ -300,7 +300,11 @@ export default function FocusPage() {
         </div>
         <div>
           Status:{' '}
-          <span className={isActive ? 'text-emerald-500 font-semibold' : 'text-slate-600 dark:text-zinc-300'}>
+          <span
+            className={
+              isActive ? 'text-emerald-500 font-semibold' : 'text-slate-600 dark:text-zinc-300'
+            }
+          >
             {isActive ? 'Active' : 'Standby'}
           </span>
         </div>

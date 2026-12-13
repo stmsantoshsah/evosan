@@ -309,7 +309,10 @@ export default function ProtocolTimeline() {
     });
   };
 
-  const activeBlock = useMemo(() => findActiveBlock(schedule, currentTime), [schedule, currentTime]);
+  const activeBlock = useMemo(
+    () => findActiveBlock(schedule, currentTime),
+    [schedule, currentTime]
+  );
   const activeBlockIndex = schedule.findIndex((b) => b.id === activeBlock?.id);
   const inspectedBlock = useMemo(() => {
     if (selectedId) {
@@ -625,7 +628,11 @@ export default function ProtocolTimeline() {
               </span>
               <div className="flex items-center gap-1.5">
                 {weekChecks.map((day, idx) => (
-                  <div key={idx} className="flex flex-col items-center gap-1" title={`${day.count} blocks`}>
+                  <div
+                    key={idx}
+                    className="flex flex-col items-center gap-1"
+                    title={`${day.count} blocks`}
+                  >
                     <span
                       className={`w-4 h-4 rounded text-[9px] font-mono flex items-center justify-center border ${
                         day.count >= 5
@@ -1052,7 +1059,9 @@ export default function ProtocolTimeline() {
               <div className="flex items-center justify-between pb-2.5 border-b border-border">
                 <div>
                   <h3 className="text-sm font-semibold text-foreground">{phase.title}</h3>
-                  <span className="text-[10px] font-mono text-muted-foreground">{phase.window}</span>
+                  <span className="text-[10px] font-mono text-muted-foreground">
+                    {phase.window}
+                  </span>
                 </div>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/5 text-muted-foreground">
                   {phase.blocks.filter((b) => completedMap[b.id]).length}/{phase.blocks.length}

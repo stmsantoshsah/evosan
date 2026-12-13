@@ -12,17 +12,19 @@ class SupabaseDatabase:
         Initializes the asynchronous PostgREST client pointing to the Supabase endpoint.
         """
         if not settings.SUPABASE_URL or not settings.SUPABASE_KEY:
-            print("WARNING: SUPABASE_URL or SUPABASE_KEY is missing from environment. Supabase client skipped.")
+            print(
+                "WARNING: SUPABASE_URL or SUPABASE_KEY is missing from environment. Supabase client skipped."
+            )
             return
 
-        base_url = settings.SUPABASE_URL.rstrip('/')
+        base_url = settings.SUPABASE_URL.rstrip("/")
         rest_url = f"{base_url}/rest/v1"
 
         headers = {
             "apikey": settings.SUPABASE_KEY,
             "Authorization": f"Bearer {settings.SUPABASE_KEY}",
             "Content-Type": "application/json",
-            "Prefer": "return=representation"
+            "Prefer": "return=representation",
         }
 
         try:
@@ -39,5 +41,6 @@ class SupabaseDatabase:
         if self.client:
             await self.client.aclose()
             print("Supabase async client disconnected")
+
 
 supabase_db = SupabaseDatabase()

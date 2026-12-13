@@ -11,19 +11,26 @@ from app.models.brag_log import BragEntry
 
 router = APIRouter()
 
+
 class SynthesizeRequest(BaseModel):
     start_date: str | None = None
     end_date: str | None = None
     category: str | None = "Regular Work"
 
+
 class GitLogParseRequest(BaseModel):
     git_log: str
+
 
 @router.post("/", status_code=status.HTTP_201_CREATED)
 async def create_brag_entry(entry: BragEntry):
     entry_dict = entry.model_dump()
     new_entry = await db.client["evosan_db"]["brag_entries"].insert_one(entry_dict)
-    return {"id": str(new_entry.inserted_id), "message": "Brag entry created successfully"}
+    return {
+        "id": str(new_entry.inserted_id),
+        "message": "Brag entry created successfully",
+    }
+
 
 @router.get("/")
 async def get_brag_entries(category: str | None = None):
@@ -36,27 +43,39 @@ async def get_brag_entries(category: str | None = None):
 
     results = []
     for entry in entries:
-        results.append({
-            "id": str(entry["_id"]),
-            "title": entry.get("title", ""),
-            "description": entry.get("description", ""),
-            "project_name": entry.get("project_name", ""),
-            "category": entry.get("category", "Regular Work"),
-            "date": entry.get("date").isoformat() if isinstance(entry.get("date"), datetime) else str(entry.get("date")),
-            "impact_metrics": entry.get("impact_metrics", ""),
-            "created_at": entry.get("created_at").isoformat() if isinstance(entry.get("created_at"), datetime) else str(entry.get("created_at"))
-        })
+        results.append(
+            {
+                "id": str(entry["_id"]),
+                "title": entry.get("title", ""),
+                "description": entry.get("description", ""),
+                "project_name": entry.get("project_name", ""),
+                "category": entry.get("category", "Regular Work"),
+                "date": entry.get("date").isoformat()
+                if isinstance(entry.get("date"), datetime)
+                else str(entry.get("date")),
+                "impact_metrics": entry.get("impact_metrics", ""),
+                "created_at": entry.get("created_at").isoformat()
+                if isinstance(entry.get("created_at"), datetime)
+                else str(entry.get("created_at")),
+            }
+        )
     return results
+
 
 @router.delete("/{entry_id}")
 async def delete_brag_entry(entry_id: str):
     try:
-        result = await db.client["evosan_db"]["brag_entries"].delete_one({"_id": ObjectId(entry_id)})
+        result = await db.client["evosan_db"]["brag_entries"].delete_one(
+            {"_id": ObjectId(entry_id)}
+        )
         if result.deleted_count == 0:
             raise HTTPException(status_code=404, detail="Entry not found")
         return {"message": "Brag entry deleted successfully"}
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Invalid ID format or error: {str(e)}") from e
+        raise HTTPException(
+            status_code=400, detail=f"Invalid ID format or error: {str(e)}"
+        ) from e
+
 
 @router.post("/synthesize")
 async def synthesize_appraisal(req: SynthesizeRequest):
@@ -95,9 +114,13 @@ async def synthesize_appraisal(req: SynthesizeRequest):
     # Format the entries for the LLM
     logs_str = ""
     for idx, entry in enumerate(entries):
-        date_str = entry.get("date").strftime("%Y-%m-%d") if isinstance(entry.get("date"), datetime) else str(entry.get("date"))[:10]
+        date_str = (
+            entry.get("date").strftime("%Y-%m-%d")
+            if isinstance(entry.get("date"), datetime)
+            else str(entry.get("date"))[:10]
+        )
         metrics = entry.get("impact_metrics", "None provided")
-        logs_str += f"{idx+1}. [{date_str}] Project: {entry.get('project_name')} | Title: {entry.get('title')}\n"
+        logs_str += f"{idx + 1}. [{date_str}] Project: {entry.get('project_name')} | Title: {entry.get('title')}\n"
         logs_str += f"   Description: {entry.get('description')}\n"
         logs_str += f"   Impact Metrics: {metrics}\n\n"
 
@@ -106,7 +129,7 @@ You are the Evosan Appraisal Copilot, an elite professional performance summary 
 The user wants to generate a year-end or mid-year performance review based on the following raw log of achievements:
 
 ---
-LOGGED ACHIEVEMENTS (Scope: {req.category or 'All Categories'}):
+LOGGED ACHIEVEMENTS (Scope: {req.category or "All Categories"}):
 {logs_str}
 ---
 
@@ -131,8 +154,11 @@ Write this cleanly in Markdown with dividers. Ensure all metrics are highlighted
         client = AsyncGroq(api_key=settings.GROQ_API_KEY)
         completion = await client.chat.completions.create(
             messages=[
-                {"role": "system", "content": "You are a professional Executive Performance Analyst and Senior Engineering Coach."},
-                {"role": "user", "content": prompt}
+                {
+                    "role": "system",
+                    "content": "You are a professional Executive Performance Analyst and Senior Engineering Coach.",
+                },
+                {"role": "user", "content": prompt},
             ],
             model="llama-3.3-70b-versatile",
             max_tokens=1500,
@@ -140,7 +166,10 @@ Write this cleanly in Markdown with dividers. Ensure all metrics are highlighted
         synthesis = completion.choices[0].message.content
         return {"synthesis": synthesis}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"LLM Synthesis Error: {str(e)}") from e
+        raise HTTPException(
+            status_code=500, detail=f"LLM Synthesis Error: {str(e)}"
+        ) from e
+
 
 @router.post("/parse-git")
 async def parse_git_logs(req: GitLogParseRequest):
@@ -189,8 +218,11 @@ Example Schema:
         client = AsyncGroq(api_key=settings.GROQ_API_KEY)
         completion = await client.chat.completions.create(
             messages=[
-                {"role": "system", "content": "You are a precise Git parser who outputs strictly valid JSON arrays without markdown styling."},
-                {"role": "user", "content": prompt}
+                {
+                    "role": "system",
+                    "content": "You are a precise Git parser who outputs strictly valid JSON arrays without markdown styling.",
+                },
+                {"role": "user", "content": prompt},
             ],
             model="llama-3.3-70b-versatile",
             max_tokens=1000,
@@ -216,7 +248,9 @@ Example Schema:
     except json.JSONDecodeError as jde:
         raise HTTPException(
             status_code=500,
-            detail=f"Failed to parse LLM response as JSON. Raw response: {raw_content[:200]}..."
+            detail=f"Failed to parse LLM response as JSON. Raw response: {raw_content[:200]}...",
         ) from jde
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"LLM Git Parsing Error: {str(e)}") from e
+        raise HTTPException(
+            status_code=500, detail=f"LLM Git Parsing Error: {str(e)}"
+        ) from e

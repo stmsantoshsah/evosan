@@ -170,7 +170,9 @@ export function ProfileView({
                 </div>
                 <div className="flex-1">
                   <p className="text-[10px] font-mono text-muted-foreground uppercase">Role</p>
-                  <p className="text-xs text-foreground font-medium">{profile.role || 'ENGINEER'}</p>
+                  <p className="text-xs text-foreground font-medium">
+                    {profile.role || 'ENGINEER'}
+                  </p>
                 </div>
               </div>
 

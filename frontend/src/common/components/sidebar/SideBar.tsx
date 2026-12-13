@@ -76,17 +76,20 @@ export default function Sidebar({ collapsed = false, onToggleCollapse }: Sidebar
   const currentUser = useSelector(selectCurrentUser);
 
   const displayName = currentUser?.full_name || currentUser?.name || 'Operator';
-  const initials = displayName
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p: string) => p[0]?.toUpperCase() || '')
-    .join('') || 'OP';
+  const initials =
+    displayName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p: string) => p[0]?.toUpperCase() || '')
+      .join('') || 'OP';
 
   const closeMobileMenu = () => setMobileMenuOpen(false);
 
   const renderNavSections = (isRail: boolean, onItemClick?: () => void) => (
-    <nav className={`flex-1 py-2.5 space-y-3 overflow-y-auto custom-scrollbar ${isRail ? 'px-2' : 'px-3'}`}>
+    <nav
+      className={`flex-1 py-2.5 space-y-3 overflow-y-auto custom-scrollbar ${isRail ? 'px-2' : 'px-3'}`}
+    >
       {navSections.map((section, sectionIdx) => (
         <div key={section.label}>
           {!isRail ? (
@@ -285,7 +288,9 @@ export default function Sidebar({ collapsed = false, onToggleCollapse }: Sidebar
         {renderNavSections(collapsed)}
 
         {/* Compact Footer Controls + Operator Pill */}
-        <div className={`border-t border-border space-y-1.5 ${collapsed ? 'p-2 pb-10' : 'p-2.5 pb-10'}`}>
+        <div
+          className={`border-t border-border space-y-1.5 ${collapsed ? 'p-2 pb-10' : 'p-2.5 pb-10'}`}
+        >
           <Link
             href="/focus"
             title={collapsed ? 'Deep Work Focus' : undefined}

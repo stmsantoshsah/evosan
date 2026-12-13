@@ -13,7 +13,7 @@ groq_client = AsyncGroq(api_key=settings.GROQ_API_KEY)
 chat_model = ChatGroq(
     groq_api_key=settings.GROQ_API_KEY,
     model_name="llama-3.3-70b-versatile",
-    temperature=0.6
+    temperature=0.6,
 )
 
 print("AI client singletons initialized successfully")

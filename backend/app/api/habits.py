@@ -150,7 +150,9 @@ async def delete_habit(habit_id: str):
 
     result = await db.client["evosan_db"]["habits"].delete_one({"_id": obj_id})
     if result.deleted_count == 0:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Habit not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Habit not found"
+        )
 
     await db.client["evosan_db"]["habit_logs"].delete_many({"habit_id": habit_id})
     return {"message": "Habit deleted"}

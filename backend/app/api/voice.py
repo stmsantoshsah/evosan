@@ -94,9 +94,11 @@ async def process_voice_journal(file: UploadFile = File(...)):
             "content": transcript,
             "mood": int(analysis.get("mood", 5)),
             "tags": ["voice"],
-            "created_at": timestamp
+            "created_at": timestamp,
         }
-        new_entry = await db.client["evosan_db"]["journal_entries"].insert_one(entry_dict)
+        new_entry = await db.client["evosan_db"]["journal_entries"].insert_one(
+            entry_dict
+        )
         inserted_id = str(new_entry.inserted_id)
 
         # 5. Sync with ChromaDB Vector Store
@@ -104,7 +106,7 @@ async def process_voice_journal(file: UploadFile = File(...)):
             journal_id=inserted_id,
             content=transcript,
             mood=int(analysis.get("mood", 5)),
-            timestamp=timestamp.isoformat()
+            timestamp=timestamp.isoformat(),
         )
 
         return {

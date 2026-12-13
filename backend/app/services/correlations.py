@@ -27,7 +27,9 @@ class CorrelationService:
         load_dotenv()
         api_key = os.environ.get("GROQ_API_KEY")
         if not api_key:
-            logging.warning("GROQ_API_KEY not found; using deterministic telemetry correlations.")
+            logging.warning(
+                "GROQ_API_KEY not found; using deterministic telemetry correlations."
+            )
             return None
 
         self.client = AsyncGroq(api_key=api_key)
@@ -56,7 +58,9 @@ class CorrelationService:
                     "flow": "Telemetry baseline is waiting for your first check-in.",
                     "directive": "Check off one habit or log a quick reflection to start trend mapping.",
                 },
-                "insights": ["Log daily habits or reflections to activate correlation signals."],
+                "insights": [
+                    "Log daily habits or reflections to activate correlation signals."
+                ],
                 "source": "telemetry_engine",
             }
 
@@ -103,11 +107,15 @@ class CorrelationService:
 
         # Directive calculation
         if not journals:
-            directive = "Log one 60-second evening reflection today so mood triggers can sync."
+            directive = (
+                "Log one 60-second evening reflection today so mood triggers can sync."
+            )
         elif not workouts:
             directive = "Schedule a 30-minute physical movement block to elevate baseline energy."
         elif total_habits > 0 and completed_count < total_habits:
-            directive = "Lock in your morning Boot Sequence habits before starting deep work."
+            directive = (
+                "Lock in your morning Boot Sequence habits before starting deep work."
+            )
         else:
             directive = "Protect peak focus blocks tomorrow and capture a short end-of-day note."
 
@@ -162,7 +170,9 @@ class CorrelationService:
         if not journals and not habit_logs and not workouts:
             return fallback_payload
 
-        fingerprint = f"{len(journals)}:{len(habit_logs)}:{len(workouts)}:{total_habits}"
+        fingerprint = (
+            f"{len(journals)}:{len(habit_logs)}:{len(workouts)}:{total_habits}"
+        )
         cache_key = (safe_days, fingerprint)
         cached = self._cache.get(cache_key)
         if cached and (time.monotonic() - cached[0]) < self._cache_ttl_seconds:
@@ -226,7 +236,9 @@ class CorrelationService:
                     "friction": analysis.get(
                         "friction", fallback_payload["neural_analysis"]["friction"]
                     ),
-                    "flow": analysis.get("flow", fallback_payload["neural_analysis"]["flow"]),
+                    "flow": analysis.get(
+                        "flow", fallback_payload["neural_analysis"]["flow"]
+                    ),
                     "directive": analysis.get(
                         "directive", fallback_payload["neural_analysis"]["directive"]
                     ),
