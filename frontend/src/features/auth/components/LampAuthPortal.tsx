@@ -12,9 +12,18 @@ import {
 import { setCredentials } from '../slices/authSlice';
 import './lamp-auth.css';
 
-const HUES = [45, 182, 345, 150, 220] as const;
+const HUES = [
+  { hue: 45, label: 'Warm Amber' },
+  { hue: 182, label: 'Cyber Cyan' },
+  { hue: 345, label: 'Crimson Rose' },
+  { hue: 150, label: 'Emerald Mint' },
+  { hue: 220, label: 'Cobalt Blue' },
+] as const;
+
+const BASE_LINE_X2 = 176;
 const BASE_LINE_Y2 = 270;
 const BASE_BEAD_CY = 276;
+const BASE_SHADE_TILT = -7;
 
 type AuthMode = 'login' | 'register';
 
@@ -95,40 +104,43 @@ export default function LampAuthPortal({
   }>({});
   const [banner, setBanner] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
 
-  // Refs for SVG cord spring animation & sliding tab indicator
+  // Refs for 2D cord spring physics, shade recoil, cursor sheen, & sliding tabs
+  const rootRef = useRef<HTMLDivElement>(null);
   const cordLineRef = useRef<SVGLineElement>(null);
   const cordBeadRef = useRef<SVGCircleElement>(null);
   const cordBeadInnerRef = useRef<SVGCircleElement>(null);
-  const cordBtnRef = useRef<HTMLButtonElement>(null);
+  const cordBeaconRef = useRef<SVGCircleElement>(null);
+  const shadeGroupRef = useRef<SVGGElement>(null);
   const emailInputRef = useRef<HTMLInputElement>(null);
   const tabLoginRef = useRef<HTMLButtonElement>(null);
   const tabRegisterRef = useRef<HTMLButtonElement>(null);
   const tabIndicatorRef = useRef<HTMLSpanElement>(null);
 
-  const currentPullRef = useRef(0);
+  const currentPullRef = useRef({ x: 0, y: 0 });
   const animFrameRef = useRef<number | null>(null);
+  const mouseRafRef = useRef<number | null>(null);
   const pointerActiveRef = useRef(false);
-  const startYRef = useRef(0);
+  const startPosRef = useRef({ x: 0, y: 0 });
   const maxDragRef = useRef(0);
   const ignoreNextClickRef = useRef(false);
 
   const isOn = step >= 0 && step < HUES.length;
-  const currentHue = isOn ? HUES[step] : HUES[0];
+  const currentHue = isOn ? HUES[step].hue : HUES[0].hue;
   const isRegister = mode === 'register';
   const isSubmitting = isLoggingIn || isSigningUp;
   const strength = getPasswordStrength(password);
 
   // Generate ambient particles on mount (client-only for SSR hydration safety)
   useEffect(() => {
-    const generated: ParticleSpec[] = Array.from({ length: 26 }, (_, i) => ({
+    const generated: ParticleSpec[] = Array.from({ length: 28 }, (_, i) => ({
       id: i,
-      size: `${(1.5 + Math.random() * 2.4).toFixed(1)}px`,
+      size: `${(1.4 + Math.random() * 2.5).toFixed(1)}px`,
       left: `${(4 + Math.random() * 92).toFixed(2)}%`,
       top: `${(6 + Math.random() * 86).toFixed(2)}%`,
       dur: `${(7 + Math.random() * 9).toFixed(1)}s`,
       delay: `${(-Math.random() * 8).toFixed(1)}s`,
-      dx: `${(-18 + Math.random() * 36).toFixed(0)}px`,
-      dy: `${(-26 + Math.random() * 14).toFixed(0)}px`,
+      dx: `${(-20 + Math.random() * 40).toFixed(0)}px`,
+      dy: `${(-28 + Math.random() * 14).toFixed(0)}px`,
     }));
     setParticles(generated);
   }, []);
@@ -156,36 +168,59 @@ export default function LampAuthPortal({
   useEffect(() => {
     return () => {
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
+      if (mouseRafRef.current) cancelAnimationFrame(mouseRafRef.current);
     };
   }, []);
 
-  const renderCordOffset = useCallback((px: number) => {
-    currentPullRef.current = px;
-    const clamped = Math.max(-8, Math.min(76, px));
-    cordLineRef.current?.setAttribute('y2', (BASE_LINE_Y2 + clamped).toFixed(2));
-    cordBeadRef.current?.setAttribute('cy', (BASE_BEAD_CY + clamped).toFixed(2));
-    cordBeadInnerRef.current?.setAttribute('cy', (BASE_BEAD_CY + clamped).toFixed(2));
+  const renderCordOffset = useCallback((dx: number, dy: number) => {
+    currentPullRef.current = { x: dx, y: dy };
+    const clampedX = Math.max(-20, Math.min(20, dx));
+    const clampedY = Math.max(-10, Math.min(76, dy));
+    const xPos = (BASE_LINE_X2 + clampedX).toFixed(2);
+    const lineY = (BASE_LINE_Y2 + clampedY).toFixed(2);
+    const beadY = (BASE_BEAD_CY + clampedY).toFixed(2);
+
+    cordLineRef.current?.setAttribute('x2', xPos);
+    cordLineRef.current?.setAttribute('y2', lineY);
+    cordBeadRef.current?.setAttribute('cx', xPos);
+    cordBeadRef.current?.setAttribute('cy', beadY);
+    cordBeadInnerRef.current?.setAttribute('cx', xPos);
+    cordBeadInnerRef.current?.setAttribute('cy', beadY);
+    cordBeaconRef.current?.setAttribute('cx', xPos);
+    cordBeaconRef.current?.setAttribute('cy', beadY);
+
+    // Subtle mechanical lamp shade recoil on vertical pull
+    const tilt = BASE_SHADE_TILT - Math.max(0, clampedY) * 0.055;
+    shadeGroupRef.current?.setAttribute('transform', `rotate(${tilt.toFixed(2)} 148 96)`);
   }, []);
 
   const animateCordTo = useCallback(
-    (targetPx: number, duration = 260, onComplete?: () => void) => {
+    (targetX: number, targetY: number, duration = 260, onComplete?: () => void) => {
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
-      const startPx = currentPullRef.current;
+      const startX = currentPullRef.current.x;
+      const startY = currentPullRef.current.y;
       const startTime = performance.now();
 
       const tick = (now: number) => {
         const elapsed = now - startTime;
         const t = Math.min(1, elapsed / duration);
-        const eased =
-          targetPx === 0
-            ? 1 - Math.pow(1 - t, 3) * Math.cos(t * Math.PI * 1.4)
-            : 1 - Math.pow(1 - t, 3);
-        renderCordOffset(startPx + (targetPx - startPx) * eased);
+
+        if (targetX === 0 && targetY === 0) {
+          // Damped harmonic bounce + pendulum sway back to rest
+          const dampingY = 1 - Math.exp(-6 * t) * Math.cos(t * Math.PI * 2.5);
+          const dampingX = Math.exp(-5.5 * t) * Math.cos(t * Math.PI * 3);
+          const curY = startY * (1 - dampingY);
+          const curX = startX * dampingX;
+          renderCordOffset(curX, curY);
+        } else {
+          const eased = 1 - Math.pow(1 - t, 3);
+          renderCordOffset(startX + (targetX - startX) * eased, startY + (targetY - startY) * eased);
+        }
 
         if (t < 1) {
           animFrameRef.current = requestAnimationFrame(tick);
         } else {
-          renderCordOffset(targetPx);
+          renderCordOffset(targetX, targetY);
           animFrameRef.current = null;
           onComplete?.();
         }
@@ -202,11 +237,11 @@ export default function LampAuthPortal({
         typeof window !== 'undefined' &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (prefersReduced) {
-        renderCordOffset(0);
+        renderCordOffset(0, 0);
         return;
       }
-      animateCordTo(distance, 120, () => {
-        animateCordTo(0, 340);
+      animateCordTo(2.5, distance, 125, () => {
+        animateCordTo(0, 0, 440);
       });
     },
     [animateCordTo, renderCordOffset]
@@ -220,24 +255,37 @@ export default function LampAuthPortal({
         if (nextOn && next === 0) {
           setTimeout(() => {
             emailInputRef.current?.focus({ preventScroll: true });
-          }, 280);
+          }, 320);
         }
         return nextOn ? next : -1;
       });
 
       if (animatePull) {
-        pullCord(52);
+        pullCord(54);
       } else {
-        animateCordTo(0, 320);
+        animateCordTo(0, 0, 420);
       }
     },
     [animateCordTo, pullCord]
   );
 
+  const handleRootMouseMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'mouse' || !rootRef.current) return;
+    const rect = rootRef.current.getBoundingClientRect();
+    const xPct = (((e.clientX - rect.left) / rect.width) * 100).toFixed(1);
+    const yPct = (((e.clientY - rect.top) / rect.height) * 100).toFixed(1);
+
+    if (mouseRafRef.current) cancelAnimationFrame(mouseRafRef.current);
+    mouseRafRef.current = requestAnimationFrame(() => {
+      rootRef.current?.style.setProperty('--mouse-x', `${xPct}%`);
+      rootRef.current?.style.setProperty('--mouse-y', `${yPct}%`);
+    });
+  };
+
   const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     pointerActiveRef.current = true;
-    startYRef.current = e.clientY;
+    startPosRef.current = { x: e.clientX, y: e.clientY };
     maxDragRef.current = 0;
     setIsDragging(true);
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -246,9 +294,10 @@ export default function LampAuthPortal({
 
   const handlePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (!pointerActiveRef.current) return;
-    const deltaY = Math.max(0, Math.min(72, e.clientY - startYRef.current));
+    const deltaX = Math.max(-18, Math.min(18, (e.clientX - startPosRef.current.x) * 0.45));
+    const deltaY = Math.max(0, Math.min(72, e.clientY - startPosRef.current.y));
     maxDragRef.current = Math.max(maxDragRef.current, deltaY);
-    renderCordOffset(deltaY);
+    renderCordOffset(deltaX, deltaY);
   };
 
   const finishPointerDrag = (e: React.PointerEvent<HTMLButtonElement>) => {
@@ -269,7 +318,7 @@ export default function LampAuthPortal({
     } else if (maxDragRef.current < 6) {
       toggleLampCycle(true);
     } else {
-      animateCordTo(0, 260);
+      animateCordTo(0, 0, 340);
     }
   };
 
@@ -280,7 +329,7 @@ export default function LampAuthPortal({
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
-    animateCordTo(0, 260);
+    animateCordTo(0, 0, 340);
   };
 
   const handleCordClick = () => {
@@ -397,8 +446,10 @@ export default function LampAuthPortal({
 
   return (
     <div
+      ref={rootRef}
       className={`lamp-auth-root ${isOn ? 'is-on' : ''}`}
       style={{ '--lamp-hue': String(currentHue) } as React.CSSProperties}
+      onPointerMove={handleRootMouseMove}
     >
       {/* Ambient particles & scene glow */}
       <div className="lamp-ambient-backdrop" aria-hidden="true">
@@ -445,7 +496,6 @@ export default function LampAuthPortal({
               <div className="lamp-floor-glow" aria-hidden="true" />
 
               <button
-                ref={cordBtnRef}
                 type="button"
                 className={`lamp-cord-hit-area ${isDragging ? 'is-dragging' : ''}`}
                 aria-label="Pull the lamp cord to turn on light and cycle color theme"
@@ -494,16 +544,8 @@ export default function LampAuthPortal({
 
                   <radialGradient id="evosanBulbGlow" cx="50%" cy="40%" r="55%">
                     <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
-                    <stop
-                      offset="35%"
-                      stopColor="hsl(var(--lamp-hue), 95%, 70%)"
-                      stopOpacity="0.9"
-                    />
-                    <stop
-                      offset="100%"
-                      stopColor="hsl(var(--lamp-hue), 90%, 50%)"
-                      stopOpacity="0"
-                    />
+                    <stop offset="35%" stopColor="hsl(var(--lamp-hue), 95%, 70%)" stopOpacity="0.9" />
+                    <stop offset="100%" stopColor="hsl(var(--lamp-hue), 90%, 50%)" stopOpacity="0" />
                   </radialGradient>
 
                   <linearGradient
@@ -514,8 +556,8 @@ export default function LampAuthPortal({
                     y2="405"
                     gradientUnits="userSpaceOnUse"
                   >
-                    <stop offset="0%" stopColor="hsla(var(--lamp-hue), 95%, 72%, 0.42)" />
-                    <stop offset="45%" stopColor="hsla(var(--lamp-hue), 90%, 60%, 0.16)" />
+                    <stop offset="0%" stopColor="hsla(var(--lamp-hue), 95%, 72%, 0.44)" />
+                    <stop offset="45%" stopColor="hsla(var(--lamp-hue), 90%, 60%, 0.17)" />
                     <stop offset="100%" stopColor="hsla(var(--lamp-hue), 85%, 55%, 0)" />
                   </linearGradient>
                 </defs>
@@ -577,7 +619,7 @@ export default function LampAuthPortal({
                 <circle cx="96" cy="246" r="3.2" className="lamp-joint-pin" />
 
                 {/* Top Neck & Shade Assembly */}
-                <g transform="rotate(-7 148 96)">
+                <g ref={shadeGroupRef} transform={`rotate(${BASE_SHADE_TILT} 148 96)`}>
                   <rect
                     x="139"
                     y="54"
@@ -617,25 +659,32 @@ export default function LampAuthPortal({
 
                 {/* Pull Cord */}
                 <g>
+                  <circle
+                    ref={cordBeaconRef}
+                    className="lamp-cord-beacon"
+                    cx={BASE_LINE_X2}
+                    cy={BASE_BEAD_CY}
+                    r="7"
+                  />
                   <line
                     ref={cordLineRef}
                     className="lamp-cord-line"
-                    x1="176"
+                    x1={BASE_LINE_X2}
                     y1="120"
-                    x2="176"
+                    x2={BASE_LINE_X2}
                     y2={BASE_LINE_Y2}
                   />
                   <circle
                     ref={cordBeadRef}
                     className="lamp-cord-bead"
-                    cx="176"
+                    cx={BASE_LINE_X2}
                     cy={BASE_BEAD_CY}
                     r="6.5"
                   />
                   <circle
                     ref={cordBeadInnerRef}
                     className="lamp-cord-bead-inner"
-                    cx="176"
+                    cx={BASE_LINE_X2}
                     cy={BASE_BEAD_CY}
                     r="2.4"
                   />
@@ -649,12 +698,29 @@ export default function LampAuthPortal({
           {/* Right: Glassmorphic Login / Sign Up Card */}
           <div className="lamp-card-column">
             <div className="lamp-auth-card" aria-hidden={!isOn} inert={!isOn}>
-              <div className="lamp-card-top-bar">
+              <div className="lamp-card-sheen" aria-hidden="true" />
+
+              <div className="lamp-card-top-bar lamp-stagger lamp-stagger-1">
                 <span className="lamp-space-label">YOUR SPACE</span>
-                <span className="lamp-status-dot" aria-hidden="true" />
+                <div className="lamp-hue-dots" aria-label="Accent color themes">
+                  {HUES.map((item, idx) => (
+                    <button
+                      key={item.hue}
+                      type="button"
+                      className={`lamp-hue-dot ${step === idx ? 'is-active' : ''}`}
+                      style={{
+                        backgroundColor: `hsl(${item.hue}, 88%, 62%)`,
+                        color: `hsl(${item.hue}, 92%, 68%)`,
+                      }}
+                      title={item.label}
+                      aria-label={`Switch theme to ${item.label}`}
+                      onClick={() => setStep(idx)}
+                    />
+                  ))}
+                </div>
               </div>
 
-              <div className="lamp-card-heading">
+              <div className="lamp-card-heading lamp-stagger lamp-stagger-2">
                 <h2>{isRegister ? 'Create Account' : 'Welcome'}</h2>
                 <p>
                   {isRegister
@@ -664,7 +730,11 @@ export default function LampAuthPortal({
               </div>
 
               {/* Login / Sign Up Tabs */}
-              <div className="lamp-auth-tabs" role="tablist" aria-label="Authentication mode">
+              <div
+                className="lamp-auth-tabs lamp-stagger lamp-stagger-3"
+                role="tablist"
+                aria-label="Authentication mode"
+              >
                 <button
                   ref={tabLoginRef}
                   type="button"
@@ -688,42 +758,49 @@ export default function LampAuthPortal({
                 <span ref={tabIndicatorRef} className="lamp-tab-indicator" aria-hidden="true" />
               </div>
 
-              <form onSubmit={handleSubmit} className="lamp-auth-form" noValidate>
-                {/* Register-only: Full Name */}
-                {isRegister && (
-                  <div className="lamp-field-group">
-                    <label htmlFor="lamp-fullName">Full Name</label>
-                    <div className={`lamp-input-wrap ${fieldErrors.fullName ? 'is-invalid' : ''}`}>
-                      <svg
-                        className="lamp-field-icon"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                        aria-hidden="true"
-                      >
-                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                        <circle cx="12" cy="7" r="4" />
-                      </svg>
-                      <input
-                        id="lamp-fullName"
-                        type="text"
-                        placeholder="Enter your full name"
-                        autoComplete="name"
-                        value={fullName}
-                        onChange={(e) => {
-                          setFullName(e.target.value);
-                          setFieldErrors((prev) => ({ ...prev, fullName: undefined }));
-                        }}
-                      />
+              <form
+                onSubmit={handleSubmit}
+                className="lamp-auth-form lamp-stagger lamp-stagger-4"
+                noValidate
+              >
+                {/* Register-only: Full Name (smooth accordion) */}
+                <div className={`lamp-collapsible ${isRegister ? 'is-open' : ''}`} aria-hidden={!isRegister}>
+                  <div className="lamp-collapsible-inner">
+                    <div className="lamp-field-group">
+                      <label htmlFor="lamp-fullName">Full Name</label>
+                      <div className={`lamp-input-wrap ${fieldErrors.fullName ? 'is-invalid' : ''}`}>
+                        <svg
+                          className="lamp-field-icon"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          aria-hidden="true"
+                        >
+                          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                          <circle cx="12" cy="7" r="4" />
+                        </svg>
+                        <input
+                          id="lamp-fullName"
+                          type="text"
+                          placeholder="Enter your full name"
+                          autoComplete="name"
+                          tabIndex={isRegister ? 0 : -1}
+                          value={fullName}
+                          onChange={(e) => {
+                            setFullName(e.target.value);
+                            setFieldErrors((prev) => ({ ...prev, fullName: undefined }));
+                          }}
+                        />
+                      </div>
+                      {fieldErrors.fullName && (
+                        <span className="lamp-field-error" role="alert">
+                          {fieldErrors.fullName}
+                        </span>
+                      )}
                     </div>
-                    {fieldErrors.fullName && (
-                      <span className="lamp-field-error" role="alert">
-                        {fieldErrors.fullName}
-                      </span>
-                    )}
                   </div>
-                )}
+                </div>
 
                 {/* Email */}
                 <div className="lamp-field-group">
@@ -805,24 +882,14 @@ export default function LampAuthPortal({
                       onClick={() => setShowPassword((prev) => !prev)}
                     >
                       {showPassword ? (
-                        <svg
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.8"
-                        >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                           <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
                           <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
                           <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
                           <line x1="2" y1="2" x2="22" y2="22" />
                         </svg>
                       ) : (
-                        <svg
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.8"
-                        >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                           <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
                           <circle cx="12" cy="12" r="3" />
                         </svg>
@@ -844,75 +911,79 @@ export default function LampAuthPortal({
                   )}
                 </div>
 
-                {/* Register-only: Confirm Password */}
-                {isRegister && (
-                  <div className="lamp-field-group">
-                    <label htmlFor="lamp-confirmPassword">Confirm Password</label>
-                    <div
-                      className={`lamp-input-wrap ${fieldErrors.confirmPassword ? 'is-invalid' : ''}`}
-                    >
-                      <svg
-                        className="lamp-field-icon"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                        aria-hidden="true"
+                {/* Register-only: Confirm Password (smooth accordion) */}
+                <div className={`lamp-collapsible ${isRegister ? 'is-open' : ''}`} aria-hidden={!isRegister}>
+                  <div className="lamp-collapsible-inner">
+                    <div className="lamp-field-group">
+                      <label htmlFor="lamp-confirmPassword">Confirm Password</label>
+                      <div
+                        className={`lamp-input-wrap ${fieldErrors.confirmPassword ? 'is-invalid' : ''}`}
                       >
-                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
-                        <path d="m9 12 2 2 4-4" />
-                      </svg>
-                      <input
-                        id="lamp-confirmPassword"
-                        type={showConfirmPassword ? 'text' : 'password'}
-                        placeholder="Confirm your password"
-                        autoComplete="new-password"
-                        value={confirmPassword}
-                        onChange={(e) => {
-                          setConfirmPassword(e.target.value);
-                          setFieldErrors((prev) => ({ ...prev, confirmPassword: undefined }));
-                        }}
-                      />
-                      <button
-                        type="button"
-                        className="lamp-toggle-pw"
-                        aria-label={
-                          showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'
-                        }
-                        onClick={() => setShowConfirmPassword((prev) => !prev)}
-                      >
-                        {showConfirmPassword ? (
-                          <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.8"
-                          >
-                            <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
-                            <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
-                            <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
-                            <line x1="2" y1="2" x2="22" y2="22" />
-                          </svg>
-                        ) : (
-                          <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.8"
-                          >
-                            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-                            <circle cx="12" cy="12" r="3" />
-                          </svg>
-                        )}
-                      </button>
+                        <svg
+                          className="lamp-field-icon"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          aria-hidden="true"
+                        >
+                          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+                          <path d="m9 12 2 2 4-4" />
+                        </svg>
+                        <input
+                          id="lamp-confirmPassword"
+                          type={showConfirmPassword ? 'text' : 'password'}
+                          placeholder="Confirm your password"
+                          autoComplete="new-password"
+                          tabIndex={isRegister ? 0 : -1}
+                          value={confirmPassword}
+                          onChange={(e) => {
+                            setConfirmPassword(e.target.value);
+                            setFieldErrors((prev) => ({ ...prev, confirmPassword: undefined }));
+                          }}
+                        />
+                        <button
+                          type="button"
+                          className="lamp-toggle-pw"
+                          tabIndex={isRegister ? 0 : -1}
+                          aria-label={
+                            showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'
+                          }
+                          onClick={() => setShowConfirmPassword((prev) => !prev)}
+                        >
+                          {showConfirmPassword ? (
+                            <svg
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.8"
+                            >
+                              <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                              <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                              <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                              <line x1="2" y1="2" x2="22" y2="22" />
+                            </svg>
+                          ) : (
+                            <svg
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.8"
+                            >
+                              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                              <circle cx="12" cy="12" r="3" />
+                            </svg>
+                          )}
+                        </button>
+                      </div>
+                      {fieldErrors.confirmPassword && (
+                        <span className="lamp-field-error" role="alert">
+                          {fieldErrors.confirmPassword}
+                        </span>
+                      )}
                     </div>
-                    {fieldErrors.confirmPassword && (
-                      <span className="lamp-field-error" role="alert">
-                        {fieldErrors.confirmPassword}
-                      </span>
-                    )}
                   </div>
-                )}
+                </div>
 
                 {/* Remember me / Terms Checkbox */}
                 <label className="lamp-checkbox-row">
@@ -955,50 +1026,52 @@ export default function LampAuthPortal({
                 </button>
               </form>
 
-              <div className="lamp-divider">
-                <span>OR CONTINUE WITH</span>
-              </div>
+              <div className="lamp-stagger lamp-stagger-5">
+                <div className="lamp-divider">
+                  <span>OR CONTINUE WITH</span>
+                </div>
 
-              <div className="lamp-social-grid">
-                <button
-                  type="button"
-                  className="lamp-social-btn"
-                  onClick={() => handleSocialClick('Google')}
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      fill="currentColor"
-                      d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"
-                    />
-                  </svg>
-                  <span>Google</span>
-                </button>
-                <button
-                  type="button"
-                  className="lamp-social-btn"
-                  onClick={() => handleSocialClick('GitHub')}
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      fill="currentColor"
-                      d="M12 2A10 10 0 0 0 8.84 21.5c.5.08.66-.23.66-.5v-1.69C6.73 19.91 6.14 18 6.14 18A2.69 2.69 0 0 0 5 16.5c-.91-.62.07-.6.07-.6a2.1 2.1 0 0 1 1.53 1 2.15 2.15 0 0 0 2.91.83 2.16 2.16 0 0 1 .63-1.34C8 16.17 5.62 15.31 5.62 11.5a3.87 3.87 0 0 1 1-2.71 3.58 3.58 0 0 1 .1-2.64s.84-.27 2.75 1a9.63 9.63 0 0 1 5 0c1.91-1.29 2.75-1 2.75-1a3.58 3.58 0 0 1 .1 2.64 3.87 3.87 0 0 1 1 2.71c0 3.82-2.34 4.66-4.57 4.91a2.39 2.39 0 0 1 .69 1.85V21c0 .27.16.59.67.5A10 10 0 0 0 12 2Z"
-                    />
-                  </svg>
-                  <span>GitHub</span>
-                </button>
-                <button
-                  type="button"
-                  className="lamp-social-btn"
-                  onClick={() => handleSocialClick('Apple')}
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      fill="currentColor"
-                      d="M16.37 12.82c0-2.06 1.68-3.05 1.76-3.1-0.96-1.4-2.45-1.59-2.98-1.61-1.25-.13-2.47.75-3.11.75-.65 0-1.63-.73-2.69-.71-1.36.02-2.63.81-3.33 2.03-1.44 2.49-.37 6.16 1.01 8.17.69.98 1.49 2.08 2.55 2.04 1.03-.04 1.42-.66 2.66-.66 1.24 0 1.6.66 2.68.64 1.11-.02 1.8-.99 2.47-1.98.79-1.14 1.11-2.25 1.12-2.31-.02-.01-2.14-.82-2.14-3.26ZM14.33 6.84c.56-.69.94-1.63.83-2.59-.81.04-1.82.54-2.4 1.22-.51.59-.97 1.56-.85 2.48.91.07 1.85-.45 2.42-1.11Z"
-                    />
-                  </svg>
-                  <span>Apple</span>
-                </button>
+                <div className="lamp-social-grid">
+                  <button
+                    type="button"
+                    className="lamp-social-btn"
+                    onClick={() => handleSocialClick('Google')}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        fill="currentColor"
+                        d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"
+                      />
+                    </svg>
+                    <span>Google</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="lamp-social-btn"
+                    onClick={() => handleSocialClick('GitHub')}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        fill="currentColor"
+                        d="M12 2A10 10 0 0 0 8.84 21.5c.5.08.66-.23.66-.5v-1.69C6.73 19.91 6.14 18 6.14 18A2.69 2.69 0 0 0 5 16.5c-.91-.62.07-.6.07-.6a2.1 2.1 0 0 1 1.53 1 2.15 2.15 0 0 0 2.91.83 2.16 2.16 0 0 1 .63-1.34C8 16.17 5.62 15.31 5.62 11.5a3.87 3.87 0 0 1 1-2.71 3.58 3.58 0 0 1 .1-2.64s.84-.27 2.75 1a9.63 9.63 0 0 1 5 0c1.91-1.29 2.75-1 2.75-1a3.58 3.58 0 0 1 .1 2.64 3.87 3.87 0 0 1 1 2.71c0 3.82-2.34 4.66-4.57 4.91a2.39 2.39 0 0 1 .69 1.85V21c0 .27.16.59.67.5A10 10 0 0 0 12 2Z"
+                      />
+                    </svg>
+                    <span>GitHub</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="lamp-social-btn"
+                    onClick={() => handleSocialClick('Apple')}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        fill="currentColor"
+                        d="M16.37 12.82c0-2.06 1.68-3.05 1.76-3.1-0.96-1.4-2.45-1.59-2.98-1.61-1.25-.13-2.47.75-3.11.75-.65 0-1.63-.73-2.69-.71-1.36.02-2.63.81-3.33 2.03-1.44 2.49-.37 6.16 1.01 8.17.69.98 1.49 2.08 2.55 2.04 1.03-.04 1.42-.66 2.66-.66 1.24 0 1.6.66 2.68.64 1.11-.02 1.8-.99 2.47-1.98.79-1.14 1.11-2.25 1.12-2.31-.02-.01-2.14-.82-2.14-3.26ZM14.33 6.84c.56-.69.94-1.63.83-2.59-.81.04-1.82.54-2.4 1.22-.51.59-.97 1.56-.85 2.48.91.07 1.85-.45 2.42-1.11Z"
+                      />
+                    </svg>
+                    <span>Apple</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
