@@ -1,0 +1,946 @@
+.lamp-auth-root {
+  --lamp-hue: 45;
+
+  --lamp-bg-deep: #07080a;
+  --lamp-bg-vignette: #0f1214;
+  --lamp-card-bg: rgba(15, 18, 20, 0.86);
+  --lamp-input-bg: rgba(10, 12, 14, 0.85);
+  --lamp-text-main: #f3f4f6;
+  --lamp-text-muted: #8b9198;
+  --lamp-text-dim: #5c636a;
+
+  --lamp-accent: hsl(var(--lamp-hue), 85%, 60%);
+  --lamp-accent-bright: hsl(var(--lamp-hue), 92%, 68%);
+  --lamp-accent-deep: hsl(var(--lamp-hue), 80%, 48%);
+  --lamp-accent-soft: hsla(var(--lamp-hue), 85%, 60%, 0.16);
+  --lamp-accent-border: hsla(var(--lamp-hue), 85%, 62%, 0.45);
+  --lamp-accent-glow: hsla(var(--lamp-hue), 95%, 62%, 0.3);
+
+  --lamp-off-gold: #8c7a49;
+  --lamp-off-gold-dim: rgba(140, 122, 73, 0.45);
+  --lamp-radius-card: 18px;
+  --lamp-radius-input: 10px;
+  --lamp-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+  background: var(--lamp-bg-deep);
+  color: var(--lamp-text-main);
+  font-family: var(--font-sans, 'Inter', system-ui, -apple-system, sans-serif);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+.lamp-auth-root *,
+.lamp-auth-root *::before,
+.lamp-auth-root *::after {
+  box-sizing: border-box;
+}
+
+/* =========================
+   Ambient Backdrop & Dust
+   ========================= */
+.lamp-ambient-backdrop {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(
+    circle at 50% 38%,
+    var(--lamp-bg-vignette) 0%,
+    var(--lamp-bg-deep) 74%
+  );
+}
+
+.lamp-ambient-glow {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background:
+    radial-gradient(
+      circle at 33% 44%,
+      hsla(var(--lamp-hue), 90%, 60%, 0.16) 0%,
+      hsla(var(--lamp-hue), 85%, 50%, 0.05) 36%,
+      transparent 66%
+    ),
+    radial-gradient(circle at 67% 52%, hsla(var(--lamp-hue), 85%, 58%, 0.08) 0%, transparent 55%);
+  transition:
+    opacity 0.65s ease,
+    background 0.55s ease;
+}
+
+.lamp-auth-root.is-on .lamp-ambient-glow {
+  opacity: 1;
+}
+
+.lamp-particles {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+
+.lamp-auth-root.is-on .lamp-particles {
+  opacity: 1;
+}
+
+.lamp-particle {
+  position: absolute;
+  border-radius: 50%;
+  background: hsl(var(--lamp-hue), 90%, 78%);
+  box-shadow: 0 0 8px hsla(var(--lamp-hue), 95%, 70%, 0.75);
+  animation: lampFloatMote var(--dur, 11s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+@keyframes lampFloatMote {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(0.85);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translate3d(var(--dx, 12px), var(--dy, -22px), 0) scale(1.15);
+    opacity: 0.8;
+  }
+}
+
+/* =========================
+   Page Shell & Header
+   ========================= */
+.lamp-page {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 28px 24px 42px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+}
+
+.lamp-brand-header {
+  text-align: center;
+}
+
+.lamp-brand-name {
+  font-family: var(--font-serif, 'Cormorant Garamond', Georgia, serif);
+  font-weight: 600;
+  font-size: clamp(2rem, 3.4vw, 2.7rem);
+  letter-spacing: 0.04em;
+  color: #b79c59;
+  transition:
+    color 0.5s ease,
+    text-shadow 0.5s ease;
+}
+
+.lamp-auth-root.is-on .lamp-brand-name {
+  color: hsl(var(--lamp-hue), 58%, 74%);
+  text-shadow: 0 0 28px hsla(var(--lamp-hue), 85%, 60%, 0.25);
+}
+
+.lamp-brand-subtitle {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.65rem;
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  color: #6b7279;
+}
+
+.lamp-hairline {
+  display: inline-block;
+  width: 34px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(183, 156, 89, 0.45), transparent);
+}
+
+/* =========================
+   Main Split Stage
+   ========================= */
+.lamp-stage {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(270px, 370px) minmax(320px, 410px);
+  align-items: center;
+  justify-content: center;
+  gap: clamp(24px, 5vw, 68px);
+}
+
+/* =========================
+   Lamp & Pull Cord
+   ========================= */
+.lamp-column {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.lamp-wrapper {
+  position: relative;
+  width: 320px;
+  max-width: 100%;
+  aspect-ratio: 320 / 430;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  user-select: none;
+}
+
+.lamp-svg {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.lamp-svg-cone {
+  opacity: 0;
+  transform-origin: 152px 124px;
+  transform: scaleY(0.85);
+  transition:
+    opacity 0.45s ease,
+    transform 0.55s var(--lamp-ease-spring);
+}
+
+.lamp-auth-root.is-on .lamp-svg-cone {
+  opacity: 1;
+  transform: scaleY(1);
+}
+
+.lamp-light-cone {
+  position: absolute;
+  top: 28%;
+  left: 50%;
+  width: 290px;
+  height: 67%;
+  transform: translateX(-53%) scaleY(0.9);
+  background: radial-gradient(
+    ellipse at 50% 8%,
+    hsla(var(--lamp-hue), 95%, 70%, 0.26) 0%,
+    hsla(var(--lamp-hue), 90%, 58%, 0.09) 46%,
+    transparent 78%
+  );
+  filter: blur(18px);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+  transition:
+    opacity 0.55s ease,
+    transform 0.55s var(--lamp-ease-spring);
+}
+
+.lamp-auth-root.is-on .lamp-light-cone {
+  opacity: 1;
+  transform: translateX(-53%) scaleY(1);
+}
+
+.lamp-floor-glow {
+  position: absolute;
+  bottom: 3%;
+  left: 39%;
+  width: 210px;
+  height: 36px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    hsla(var(--lamp-hue), 95%, 68%, 0.35) 0%,
+    hsla(var(--lamp-hue), 90%, 55%, 0.1) 55%,
+    transparent 78%
+  );
+  filter: blur(8px);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 0.5s ease;
+}
+
+.lamp-auth-root.is-on .lamp-floor-glow {
+  opacity: 1;
+}
+
+.lamp-base-rim {
+  fill: none;
+  stroke: var(--lamp-off-gold-dim);
+  stroke-width: 1.25;
+  transition: stroke 0.45s ease;
+}
+
+.lamp-auth-root.is-on .lamp-base-rim {
+  stroke: hsla(var(--lamp-hue), 85%, 64%, 0.72);
+}
+
+.lamp-arm-highlight {
+  stroke: rgba(183, 156, 89, 0.28);
+  transition: stroke 0.45s ease;
+}
+
+.lamp-auth-root.is-on .lamp-arm-highlight {
+  stroke: hsla(var(--lamp-hue), 85%, 68%, 0.55);
+}
+
+.lamp-joint {
+  stroke: var(--lamp-off-gold-dim);
+  stroke-width: 1.1;
+  transition: stroke 0.45s ease;
+}
+
+.lamp-auth-root.is-on .lamp-joint {
+  stroke: hsla(var(--lamp-hue), 85%, 64%, 0.65);
+}
+
+.lamp-joint-pin {
+  fill: var(--lamp-off-gold);
+  transition: fill 0.45s ease;
+}
+
+.lamp-auth-root.is-on .lamp-joint-pin {
+  fill: var(--lamp-accent-bright);
+}
+
+.lamp-shade {
+  stroke: rgba(183, 156, 89, 0.25);
+  stroke-width: 1;
+  transition: stroke 0.45s ease;
+}
+
+.lamp-auth-root.is-on .lamp-shade {
+  stroke: hsla(var(--lamp-hue), 80%, 66%, 0.5);
+}
+
+.lamp-shade-rim {
+  stroke: var(--lamp-off-gold);
+  stroke-width: 1.5;
+  transition:
+    stroke 0.45s ease,
+    filter 0.45s ease;
+}
+
+.lamp-auth-root.is-on .lamp-shade-rim {
+  stroke: var(--lamp-accent-bright);
+  filter: drop-shadow(0 0 6px hsla(var(--lamp-hue), 95%, 70%, 0.65));
+}
+
+.lamp-shade-interior {
+  transition: fill 0.4s ease;
+}
+
+.lamp-auth-root.is-on .lamp-shade-interior {
+  fill: hsla(var(--lamp-hue), 78%, 40%, 0.55);
+}
+
+.lamp-bulb-core {
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.lamp-auth-root.is-on .lamp-bulb-core {
+  opacity: 1;
+}
+
+.lamp-cord-line {
+  stroke: var(--lamp-off-gold);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  transition: stroke 0.45s ease;
+}
+
+.lamp-cord-bead {
+  fill: #141719;
+  stroke: var(--lamp-off-gold);
+  stroke-width: 1.8;
+  transition:
+    stroke 0.45s ease,
+    fill 0.35s ease,
+    filter 0.35s ease;
+}
+
+.lamp-cord-bead-inner {
+  fill: var(--lamp-off-gold);
+  transition: fill 0.45s ease;
+}
+
+.lamp-auth-root.is-on .lamp-cord-line {
+  stroke: var(--lamp-accent-bright);
+}
+
+.lamp-auth-root.is-on .lamp-cord-bead {
+  stroke: var(--lamp-accent-bright);
+  fill: hsla(var(--lamp-hue), 45%, 16%, 0.95);
+  filter: drop-shadow(0 0 8px hsla(var(--lamp-hue), 95%, 65%, 0.65));
+}
+
+.lamp-auth-root.is-on .lamp-cord-bead-inner {
+  fill: var(--lamp-accent-bright);
+}
+
+.lamp-cord-hit-area {
+  position: absolute;
+  left: calc(55% - 24px);
+  top: 27%;
+  width: 48px;
+  height: 44%;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  cursor: grab;
+  z-index: 5;
+  touch-action: none;
+  outline: none;
+}
+
+.lamp-cord-hit-area:active,
+.lamp-cord-hit-area.is-dragging {
+  cursor: grabbing;
+}
+
+.lamp-cord-hit-area:focus-visible {
+  box-shadow: 0 0 0 2px hsla(var(--lamp-hue), 90%, 66%, 0.7);
+  background: hsla(var(--lamp-hue), 90%, 66%, 0.08);
+}
+
+.lamp-cord-hit-area:hover ~ .lamp-svg .lamp-cord-bead,
+.lamp-cord-hit-area:focus-visible ~ .lamp-svg .lamp-cord-bead {
+  filter: drop-shadow(0 0 10px hsla(var(--lamp-hue), 95%, 68%, 0.8));
+}
+
+.lamp-pull-hint {
+  position: absolute;
+  bottom: -4px;
+  left: 39%;
+  transform: translateX(-50%);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: #6d737a;
+  white-space: nowrap;
+  pointer-events: none;
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s ease;
+}
+
+.lamp-auth-root.is-on .lamp-pull-hint {
+  opacity: 0;
+  transform: translateX(-50%) translateY(4px);
+}
+
+/* =========================
+   Auth Card
+   ========================= */
+.lamp-card-column {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.lamp-auth-card {
+  width: 100%;
+  max-width: 400px;
+  padding: 26px 26px 24px;
+  border-radius: var(--lamp-radius-card);
+  background: var(--lamp-card-bg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid hsla(var(--lamp-hue), 65%, 60%, 0.18);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 hsla(var(--lamp-hue), 85%, 70%, 0.18),
+    0 0 54px -18px hsla(var(--lamp-hue), 90%, 58%, 0.28);
+
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(18px) scale(0.97);
+  transition:
+    opacity 0.5s var(--lamp-ease-spring),
+    transform 0.55s var(--lamp-ease-spring),
+    visibility 0s linear 0.5s,
+    border-color 0.45s ease,
+    box-shadow 0.45s ease;
+}
+
+.lamp-auth-root.is-on .lamp-auth-card {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 0.5s var(--lamp-ease-spring) 0.08s,
+    transform 0.55s var(--lamp-ease-spring) 0.08s,
+    visibility 0s linear 0s,
+    border-color 0.45s ease,
+    box-shadow 0.45s ease;
+}
+
+.lamp-card-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.lamp-space-label {
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  color: var(--lamp-text-dim);
+}
+
+.lamp-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lamp-accent-bright);
+  box-shadow: 0 0 10px var(--lamp-accent-bright);
+  transition:
+    background 0.4s ease,
+    box-shadow 0.4s ease;
+}
+
+.lamp-card-heading h2 {
+  font-family: var(--font-serif, 'Cormorant Garamond', Georgia, serif);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #f9fafb;
+}
+
+.lamp-card-heading p {
+  margin-top: 6px;
+  font-size: 0.78rem;
+  color: var(--lamp-text-muted);
+}
+
+/* Tabs */
+.lamp-auth-tabs {
+  position: relative;
+  display: flex;
+  gap: 22px;
+  margin-top: 18px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lamp-tab-btn {
+  position: relative;
+  background: none;
+  border: 0;
+  padding: 0 2px 10px;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--lamp-text-muted);
+  cursor: pointer;
+  transition: color 0.25s ease;
+}
+
+.lamp-tab-btn:hover {
+  color: var(--lamp-text-main);
+}
+
+.lamp-tab-btn.active {
+  color: var(--lamp-text-main);
+  font-weight: 600;
+}
+
+.lamp-tab-indicator {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  width: 38px;
+  border-radius: 2px;
+  background: var(--lamp-accent);
+  box-shadow: 0 0 10px var(--lamp-accent-glow);
+  transition:
+    transform 0.32s var(--lamp-ease-spring),
+    width 0.32s var(--lamp-ease-spring),
+    background 0.4s ease;
+}
+
+/* Form Fields */
+.lamp-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.lamp-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lamp-field-group label,
+.lamp-label-row label {
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: #cbd0d6;
+}
+
+.lamp-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.lamp-forgot-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--lamp-accent);
+  cursor: pointer;
+  transition:
+    color 0.25s ease,
+    opacity 0.2s ease;
+}
+
+.lamp-forgot-link:hover {
+  color: var(--lamp-accent-bright);
+  text-decoration: underline;
+}
+
+.lamp-forgot-link:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.lamp-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: var(--lamp-input-bg);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--lamp-radius-input);
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    background 0.25s ease;
+}
+
+.lamp-input-wrap:focus-within {
+  border-color: var(--lamp-accent-border);
+  box-shadow: 0 0 0 3px var(--lamp-accent-soft);
+  background: rgba(12, 15, 18, 0.96);
+}
+
+.lamp-input-wrap.is-invalid {
+  border-color: rgba(244, 63, 94, 0.75);
+  box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.14);
+}
+
+.lamp-field-icon {
+  width: 16px;
+  height: 16px;
+  margin-left: 13px;
+  flex-shrink: 0;
+  color: var(--lamp-text-dim);
+  transition: color 0.25s ease;
+}
+
+.lamp-input-wrap:focus-within .lamp-field-icon {
+  color: var(--lamp-accent);
+}
+
+.lamp-input-wrap input {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  outline: none;
+  padding: 11px 12px;
+  font-family: inherit;
+  font-size: 0.85rem;
+  color: var(--lamp-text-main);
+}
+
+.lamp-input-wrap input::placeholder {
+  color: #565c63;
+}
+
+.lamp-toggle-pw {
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+  padding: 8px 11px;
+  color: var(--lamp-text-dim);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.lamp-toggle-pw:hover {
+  color: var(--lamp-text-main);
+}
+
+.lamp-toggle-pw svg {
+  width: 16px;
+  height: 16px;
+}
+
+.lamp-field-error {
+  font-size: 0.72rem;
+  color: #fb7185;
+  line-height: 1.3;
+}
+
+.lamp-server-banner {
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.lamp-server-banner.is-error {
+  color: #fda4af;
+  background: rgba(244, 63, 94, 0.12);
+  border: 1px solid rgba(244, 63, 94, 0.35);
+}
+
+.lamp-server-banner.is-success {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+/* Password Strength Meter */
+.lamp-strength-bar {
+  height: 3px;
+  width: 100%;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  margin-top: 2px;
+}
+
+.lamp-strength-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  transition:
+    width 0.3s ease,
+    background 0.3s ease;
+}
+
+/* Checkbox */
+.lamp-checkbox-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 2px;
+  cursor: pointer;
+  user-select: none;
+  width: fit-content;
+}
+
+.lamp-checkbox-row input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.lamp-custom-checkbox {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
+  background: rgba(12, 14, 16, 0.9);
+  display: grid;
+  place-items: center;
+  color: #0b0d0e;
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.lamp-custom-checkbox svg {
+  width: 11px;
+  height: 11px;
+  opacity: 0;
+  transform: scale(0.75);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+.lamp-checkbox-row input:checked + .lamp-custom-checkbox {
+  background: var(--lamp-accent);
+  border-color: var(--lamp-accent);
+  box-shadow: 0 0 10px var(--lamp-accent-soft);
+}
+
+.lamp-checkbox-row input:checked + .lamp-custom-checkbox svg {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.lamp-checkbox-row input:focus-visible + .lamp-custom-checkbox {
+  box-shadow: 0 0 0 3px var(--lamp-accent-soft);
+}
+
+.lamp-checkbox-text {
+  font-size: 0.78rem;
+  color: #b4bac0;
+}
+
+/* Primary Submit Button */
+.lamp-submit-btn {
+  margin-top: 4px;
+  width: 100%;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #0b0d0e;
+  background: linear-gradient(135deg, var(--lamp-accent-bright) 0%, var(--lamp-accent-deep) 100%);
+  box-shadow: 0 8px 24px -6px var(--lamp-accent-glow);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.25s ease,
+    filter 0.2s ease,
+    background 0.4s ease;
+}
+
+.lamp-submit-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 28px -6px var(--lamp-accent-glow);
+}
+
+.lamp-submit-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.lamp-submit-btn:disabled {
+  opacity: 0.75;
+  cursor: wait;
+}
+
+.lamp-btn-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(11, 13, 14, 0.28);
+  border-top-color: #0b0d0e;
+  border-radius: 50%;
+  animation: lampSpin 0.7s linear infinite;
+}
+
+@keyframes lampSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Divider */
+.lamp-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 14px;
+  font-size: 0.65rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: var(--lamp-text-dim);
+}
+
+.lamp-divider::before,
+.lamp-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* Social Grid */
+.lamp-social-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+}
+
+.lamp-social-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 38px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(20, 23, 26, 0.75);
+  color: #d6dade;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-color 0.25s ease,
+    background 0.25s ease,
+    transform 0.18s ease,
+    color 0.25s ease;
+}
+
+.lamp-social-btn svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.lamp-social-btn:hover {
+  border-color: var(--lamp-accent-border);
+  background: rgba(28, 32, 36, 0.92);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+/* =========================
+   Responsive & Reduced Motion
+   ========================= */
+@media (max-width: 820px) {
+  .lamp-page {
+    padding: 22px 16px 36px;
+    gap: 16px;
+    justify-content: flex-start;
+  }
+
+  .lamp-stage {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .lamp-wrapper {
+    width: 240px;
+  }
+
+  .lamp-auth-card {
+    padding: 22px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lamp-auth-root *,
+  .lamp-auth-root *::before,
+  .lamp-auth-root *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Inter, Outfit } from 'next/font/google';
+import { Inter, Outfit, Cormorant_Garamond } from 'next/font/google';
 import './globals.css';
 import { ClientLayout } from './ClientLayout';
 
@@ -15,6 +15,13 @@ const outfit = Outfit({
   display: 'swap',
 });
 
+const cormorant = Cormorant_Garamond({
+  subsets: ['latin'],
+  weight: ['600', '700'],
+  variable: '--font-serif',
+  display: 'swap',
+});
+
 export const metadata: Metadata = {
   title: 'EVOSAN - System',
   description: 'Personal Evolution OS',
@@ -22,7 +29,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${outfit.variable}`} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${inter.variable} ${outfit.variable} ${cormorant.variable}`}
+      suppressHydrationWarning
+    >
       <body className="bg-zinc-950 text-white antialiased" suppressHydrationWarning>
         <ClientLayout>{children}</ClientLayout>
       </body>
