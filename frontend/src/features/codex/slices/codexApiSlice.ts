@@ -4,7 +4,7 @@ export const codexApiSlice = localApiSlice.injectEndpoints({
   endpoints: (builder) => ({
     getCodex: builder.query({
       query: () => '/codex',
-      providesTags: ['Codex'] as any, // Casting to any to avoid strict typing issues with dynamic tags
+      providesTags: ['Codex'] as never,
     }),
     addCodexEntry: builder.mutation({
       query: (entry) => ({
@@ -12,7 +12,22 @@ export const codexApiSlice = localApiSlice.injectEndpoints({
         method: 'POST',
         body: entry,
       }),
-      invalidatesTags: ['Codex'] as any,
+      invalidatesTags: ['Codex'] as never,
+    }),
+    updateCodexEntry: builder.mutation({
+      query: ({ id, ...patch }) => ({
+        url: '/codex',
+        method: 'PATCH',
+        body: { id, ...patch },
+      }),
+      invalidatesTags: ['Codex'] as never,
+    }),
+    deleteCodexEntry: builder.mutation({
+      query: (id: string) => ({
+        url: `/codex?id=${encodeURIComponent(id)}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['Codex'] as never,
     }),
     createLocalHabit: builder.mutation({
       query: (habit) => ({
@@ -20,10 +35,14 @@ export const codexApiSlice = localApiSlice.injectEndpoints({
         method: 'POST',
         body: habit,
       }),
-      // Invalidate 'Habit' if we had that tag here, but for now just fire and forget or add tag
     }),
   }),
 });
 
-export const { useGetCodexQuery, useAddCodexEntryMutation, useCreateLocalHabitMutation } =
-  codexApiSlice;
+export const {
+  useGetCodexQuery,
+  useAddCodexEntryMutation,
+  useUpdateCodexEntryMutation,
+  useDeleteCodexEntryMutation,
+  useCreateLocalHabitMutation,
+} = codexApiSlice;

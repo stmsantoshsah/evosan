@@ -1,81 +1,77 @@
 import React from 'react';
+import { Activity } from 'lucide-react';
+import { calculateRecoveryStatus } from '../utils/muscleMap';
 
 interface MuscleGroupProps {
   name: string;
-  status: number; // 0-100
+  status: number;
   lastTrained: string;
 }
 
 const MuscleGroup = ({ name, status, lastTrained }: MuscleGroupProps) => {
-  // Status: 0-100.
-  // < 50 = Red (Sore), 50-80 = Yellow (Recovering), > 80 = Teal (Ready)
-
-  let color = 'bg-teal-500';
+  let color = 'bg-emerald-500';
   let statusText = 'SYSTEM READY';
+  let badgeClass = 'text-emerald-600 dark:text-emerald-400';
 
   if (status < 50) {
-    color = 'bg-red-500';
+    color = 'bg-rose-500';
     statusText = 'CRITICAL REPAIR';
+    badgeClass = 'text-rose-600 dark:text-rose-400';
   } else if (status < 80) {
-    color = 'bg-yellow-500';
-    statusText = 'OPTIMIZING...';
+    color = 'bg-cyan-500';
+    statusText = 'RECOVERING';
+    badgeClass = 'text-cyan-600 dark:text-cyan-400';
   }
 
   return (
-    <div className="mb-4">
-      <div className="flex justify-between text-xs font-mono mb-1 text-muted-foreground">
-        <span className="uppercase">{name}</span>
-        <span>{lastTrained}</span>
+    <div className="space-y-1.5">
+      <div className="flex justify-between items-center text-[11px] font-mono text-slate-600 dark:text-zinc-300">
+        <span className="uppercase tracking-wider font-medium">{name.replace(/_/g, ' ')}</span>
+        <span className="text-slate-400 dark:text-zinc-500">{lastTrained}</span>
       </div>
 
-      {/* The Progress Bar Container */}
-      <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
+      <div className="h-2 w-full bg-slate-200/80 dark:bg-white/[0.06] rounded-full overflow-hidden">
         <div
-          className={`h-full ${color} transition-all duration-1000 ease-out`}
+          className={`h-full rounded-full ${color} transition-all duration-700 ease-out`}
           style={{ width: `${status}%` }}
         />
       </div>
 
-      {/* Status Text */}
-      <div className="text-[10px] text-right mt-1 text-muted-foreground/80 font-mono">
-        {statusText}
+      <div className="flex justify-between items-center text-[10px] font-mono">
+        <span className="text-slate-400 dark:text-zinc-500">{status}%</span>
+        <span className={badgeClass}>{statusText}</span>
       </div>
     </div>
   );
 };
 
-import { calculateRecoveryStatus } from '../utils/muscleMap';
-
 export const MuscleMatrix = () => {
-  // In a real app, these dates would come from the backend based on the last time
-  // a workout with these muscle tags was logged.
-  // Simulating "Chest" being critical (today) and others recovering.
-
-  // Mock Last Trained Dates
   const lastTrained = {
-    CHEST_ACTUATORS: new Date().toISOString(), // Just trained -> 0%
-    DORSAL_STABILIZERS: new Date(Date.now() - 36 * 60 * 60 * 1000).toISOString(), // 36 hours ago -> ~75%
-    LOWER_LOCOMOTION: new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString(), // 3 days ago -> 100%
-    CORE_SYSTEMS: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString(), // 12 hours ago -> 25%
+    CHEST_ACTUATORS: new Date().toISOString(),
+    DORSAL_STABILIZERS: new Date(Date.now() - 36 * 60 * 60 * 1000).toISOString(),
+    LOWER_LOCOMOTION: new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString(),
+    CORE_SYSTEMS: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString(),
   };
 
   const getStatus = (dateStr: string) => Math.floor(calculateRecoveryStatus(dateStr));
 
-  // Helper to format "Ago"
   const formatTimeAgo = (dateStr: string) => {
     const diffHours = (new Date().getTime() - new Date(dateStr).getTime()) / (1000 * 60 * 60);
     if (diffHours < 1) return 'Just Now';
-    if (diffHours < 24) return `${Math.floor(diffHours)}h Ago`;
+    if (diffHours < 24) return `${Math.floor(diffHours)}h ago`;
     const days = Math.floor(diffHours / 24);
-    return `${days} Day${days > 1 ? 's' : ''} Ago`;
+    return `${days}d ago`;
   };
 
   return (
-    <div className="bg-card p-6 rounded-2xl shadow-sm h-auto">
-      <h3 className="text-foreground font-bold mb-6 flex items-center gap-2">
-        <span className="w-2 h-2 bg-teal-500 rounded-full animate-pulse" />
-        HARDWARE STATUS
-      </h3>
+    <section className="evosan-glass-card rounded-2xl p-6 space-y-5">
+      <div className="flex items-center justify-between pb-3 border-b border-slate-200/80 dark:border-white/[0.06]">
+        <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 flex items-center gap-2">
+          <Activity size={16} className="text-emerald-500" />
+          Hardware Recovery Status
+        </h3>
+        <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
+      </div>
 
       <div className="space-y-4">
         <MuscleGroup
@@ -99,6 +95,6 @@ export const MuscleMatrix = () => {
           lastTrained={formatTimeAgo(lastTrained.CORE_SYSTEMS)}
         />
       </div>
-    </div>
+    </section>
   );
 };

@@ -3,14 +3,19 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { ProfileView } from '@/features/profile/components/ProfileView';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Shield } from 'lucide-react';
 import Link from 'next/link';
+
+interface PublicProfilePayload {
+  profile: Record<string, unknown>;
+  gamification: Record<string, unknown>;
+}
 
 export default function PublicProfilePage() {
   const params = useParams();
   const username = params.username as string;
 
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<PublicProfilePayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -25,8 +30,8 @@ export default function PublicProfilePage() {
         }
         const result = await response.json();
         setData(result.data);
-      } catch (err: any) {
-        setError(err.message);
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : 'Unable to load profile');
       } finally {
         setLoading(false);
       }
@@ -37,49 +42,62 @@ export default function PublicProfilePage() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen bg-black text-zinc-500 font-mono">
-        <Loader2 className="animate-spin mb-4" size={32} />
-        <p>Establishing Secure Connection...</p>
+      <div className="flex flex-col items-center justify-center min-h-[70vh] text-slate-500 dark:text-zinc-400 font-mono gap-3">
+        <Loader2 className="animate-spin text-emerald-500" size={28} />
+        <p className="text-xs uppercase tracking-[0.2em]">Establishing Secure Connection...</p>
       </div>
     );
   }
 
   if (error || !data) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen bg-black text-red-500 font-mono p-4">
-        <h1 className="text-3xl font-bold mb-2">404 // SYSTEM ERROR</h1>
-        <p className="text-zinc-600 mb-8">Target Identity Not Found</p>
-        <div className="p-4 border border-red-900/50 bg-red-950/10 rounded max-w-md text-center">
-          <p>The requested profile "{username}" does not exist in the EVOSAN registry.</p>
+      <div className="w-full max-w-[1600px] mx-auto min-h-[70vh] flex flex-col items-center justify-center p-6 text-center space-y-5">
+        <div className="evosan-glass-card rounded-2xl p-8 max-w-md space-y-4">
+          <div className="text-xs font-mono uppercase tracking-[0.2em] text-rose-500">
+            404 // Identity Not Found
+          </div>
+          <h1 className="font-serif text-2xl font-semibold text-slate-900 dark:text-zinc-100">
+            Public Profile Unavailable
+          </h1>
+          <p className="text-xs text-slate-500 dark:text-zinc-400">
+            The requested profile &ldquo;{username}&rdquo; does not exist in the EVOSAN registry.
+          </p>
+          <Link
+            href="/"
+            className="evosan-cta-btn inline-flex items-center justify-center rounded-xl px-5 py-2.5 text-xs font-semibold"
+          >
+            Return to Home Base
+          </Link>
         </div>
-        <Link
-          href="/"
-          className="mt-8 px-6 py-2 bg-zinc-900 border border-zinc-800 rounded hover:bg-zinc-800 transition-colors text-zinc-400"
-        >
-          Return to Home Base
-        </Link>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-black p-4 md:p-8">
-      <div className="max-w-6xl mx-auto mb-8 flex justify-between items-end">
-        <div>
-          <h1 className="text-2xl font-bold text-white mb-1">
-            EVOSAN // <span className="text-teal-500">PUBLIC_ACCESS</span>
+    <div className="w-full max-w-[1600px] mx-auto space-y-6 pb-10">
+      <header className="evosan-glass-card rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="inline-flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.2em] text-emerald-600 dark:text-emerald-400">
+            <Shield size={12} /> Read-Only Public Registry
+          </div>
+          <h1 className="font-serif text-2xl md:text-3xl font-semibold text-slate-900 dark:text-zinc-100">
+            EVOSAN Public Dossier
           </h1>
-          <p className="text-xs text-zinc-500 font-mono">READ_ONLY MODE ENABLED</p>
         </div>
+
         <Link
           href="/signup"
-          className="text-xs text-teal-500 hover:text-teal-400 font-bold uppercase tracking-widest border border-teal-500/20 px-4 py-2 rounded bg-teal-500/10"
+          className="evosan-cta-btn rounded-xl px-5 py-2.5 text-xs font-semibold tracking-wide self-start sm:self-center"
         >
           Build Your System
         </Link>
-      </div>
+      </header>
 
-      <ProfileView profile={data.profile} gamification={data.gamification} isEditable={false} />
+      <ProfileView
+        profile={data.profile as never}
+        gamification={data.gamification as never}
+        isEditable={false}
+      />
     </div>
   );
 }

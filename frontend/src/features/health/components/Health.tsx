@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Dumbbell, Utensils, Flame, Droplets } from 'lucide-react';
+import { Dumbbell, Utensils, Activity, Droplets, Loader2 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import {
   useGetDailyLogQuery,
   useSaveWorkoutMutation,
@@ -12,18 +13,25 @@ import { Workout, Nutrition } from '../types/healthTypes';
 import { MuscleMatrix } from './MuscleMatrix';
 import { BiometricTrendlines } from './BiometricTrendlines';
 import { PRTerminal } from './PRTerminal';
+import { FuelGauge } from './FuelGauge';
+
+function getTodayIso(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
 
 export default function Health() {
   const [activeTab, setActiveTab] = useState<'workout' | 'nutrition'>('workout');
-  const today = new Date().toISOString().split('T')[0];
+  const today = getTodayIso();
 
-  // RTK Query hooks
   const { data: dailyLog, isLoading: isLogLoading } = useGetDailyLogQuery(today);
   const [saveWorkout, { isLoading: isSavingWorkout }] = useSaveWorkoutMutation();
   const [saveNutrition, { isLoading: isSavingNutrition }] = useSaveNutritionMutation();
   const [triggerGetPlan, { isFetching: isFetchingPlan }] = useLazyGetWorkoutPlanQuery();
 
-  // Form States
   const [workout, setWorkout] = useState<Workout>({
     routine_name: '',
     duration_mins: 45,
@@ -38,7 +46,6 @@ export default function Health() {
     notes: '',
   });
 
-  // Sync log data with form state
   useEffect(() => {
     if (dailyLog) {
       if (dailyLog.nutrition) {
@@ -47,7 +54,6 @@ export default function Health() {
       if (dailyLog.workout) {
         setWorkout((prev) => ({ ...prev, ...dailyLog.workout }));
       } else {
-        // If no workout logged, try to fetch plan for today
         const dayName = new Date().toLocaleDateString('en-US', { weekday: 'long' });
         triggerGetPlan(dayName).then(({ data }) => {
           if (data) {
@@ -66,8 +72,10 @@ export default function Health() {
     e.preventDefault();
     try {
       await saveWorkout({ date: today, ...workout }).unwrap();
+      toast.success('Workout logged.');
     } catch (err) {
       console.error('Failed to save workout:', err);
+      toast.error('Failed to log workout.');
     }
   };
 
@@ -75,8 +83,10 @@ export default function Health() {
     e.preventDefault();
     try {
       await saveNutrition({ date: today, ...nutrition }).unwrap();
+      toast.success('Nutrition telemetry updated.');
     } catch (err) {
       console.error('Failed to save nutrition:', err);
+      toast.error('Failed to save nutrition telemetry.');
     }
   };
 
@@ -90,215 +100,261 @@ export default function Health() {
           routine_name: data.routine_name,
           exercises: data.exercises,
         }));
+        toast.success(`Loaded ${dayName} routine.`);
       } else {
-        alert(`No plan found for ${dayName}. Go to Settings to define it.`);
+        toast.error(`No routine configured for ${dayName} in Settings.`);
       }
     } catch (err) {
       console.error('Failed to import routine:', err);
+      toast.error('Could not load routine.');
     }
   };
 
   const isLoading = isLogLoading || isSavingWorkout || isSavingNutrition || isFetchingPlan;
 
+  const inputClass =
+    'w-full rounded-xl border border-slate-200 dark:border-white/[0.08] bg-slate-50/80 dark:bg-black/45 px-4 py-2.5 text-sm text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-600 focus:border-emerald-500/45 focus:outline-none focus:ring-2 focus:ring-emerald-500/15 transition-all';
+
+  const labelClass =
+    'block text-[10px] font-mono font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-zinc-400';
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold text-foreground flex items-center gap-2">
-          <Flame className="text-orange-500" />
-          Physical Protocol
-        </h1>
-        <p className="text-muted-foreground mt-1">Track your biological inputs and outputs.</p>
-      </div>
-
-      {/* Top Section: Biometric Trendlines */}
-      <BiometricTrendlines />
-
-      {/* Main Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-        {/* LEFT COLUMN (60% -> 3/5 cols) */}
-        <div className="lg:col-span-3 space-y-6">
-          {/* TABS */}
-          <div className="flex p-1 bg-input rounded-xl border border-border w-full md:w-fit transition-colors">
-            <button
-              onClick={() => setActiveTab('workout')}
-              className={`flex-1 md:flex-none px-6 py-2 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-2 ${
-                activeTab === 'workout'
-                  ? 'bg-card text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <Dumbbell size={16} /> Workout
-            </button>
-            <button
-              onClick={() => setActiveTab('nutrition')}
-              className={`flex-1 md:flex-none px-6 py-2 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-2 ${
-                activeTab === 'nutrition'
-                  ? 'bg-card text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <Utensils size={16} /> Nutrition
-            </button>
+    <div className="w-full max-w-[1600px] mx-auto space-y-6 pb-10">
+      {/* HEADER BANNER */}
+      <header className="evosan-glass-card rounded-2xl p-6 md:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="space-y-2 max-w-2xl">
+          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-[10px] font-mono uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-300">
+            <Activity size={12} />
+            Biometric Telemetry · Physical Protocol
           </div>
-
-          {/* --- WORKOUT FORM --- */}
-          {activeTab === 'workout' && (
-            <form
-              onSubmit={handleSaveWorkout}
-              className="bg-card p-6 rounded-2xl space-y-4 shadow-sm animate-in fade-in duration-300"
-            >
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={importRoutine}
-                  className="text-xs flex items-center gap-2 bg-orange-500/10 text-orange-600 dark:text-orange-400 px-3 py-1.5 rounded-lg hover:bg-orange-500/20 transition-all font-medium"
-                >
-                  <Dumbbell size={12} />
-                  Load Today's Routine
-                </button>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs text-muted-foreground mb-1 font-medium">
-                    Routine Name
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Push Day / Cardio"
-                    className="w-full bg-input border border-border rounded-xl p-3 text-foreground placeholder-muted-foreground/50 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 outline-none transition-all duration-200"
-                    value={workout.routine_name}
-                    onChange={(e) => setWorkout({ ...workout, routine_name: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-muted-foreground mb-1 font-medium">
-                    Duration (Mins)
-                  </label>
-                  <input
-                    type="number"
-                    className="w-full bg-input border border-border rounded-xl p-3 text-foreground placeholder-muted-foreground/50 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 outline-none transition-all duration-200"
-                    value={workout.duration_mins}
-                    onChange={(e) =>
-                      setWorkout({ ...workout, duration_mins: parseInt(e.target.value) || 0 })
-                    }
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs text-muted-foreground mb-1 font-medium">
-                  Exercises & Stats
-                </label>
-                <textarea
-                  placeholder="Bench: 80kg 3x8&#10;Incline: 30kg 3x12..."
-                  className="w-full h-32 bg-input border border-border rounded-xl p-3 text-foreground placeholder-muted-foreground/50 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 outline-none resize-none font-mono text-sm transition-all duration-200"
-                  value={workout.exercises}
-                  onChange={(e) => setWorkout({ ...workout, exercises: e.target.value })}
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs text-muted-foreground mb-1 font-medium">
-                  Intensity (1-10): {workout.intensity}
-                </label>
-                <input
-                  type="range"
-                  min="1"
-                  max="10"
-                  className="w-full accent-orange-500 cursor-pointer"
-                  value={workout.intensity}
-                  onChange={(e) =>
-                    setWorkout({ ...workout, intensity: parseInt(e.target.value) || 1 })
-                  }
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full bg-orange-500 hover:bg-orange-600 text-white py-3 rounded-xl font-bold transition-all disabled:opacity-50 cursor-pointer shadow-sm hover:shadow"
-              >
-                {isLoading ? 'Processing...' : 'Log Workout'}
-              </button>
-            </form>
-          )}
-
-          {/* --- NUTRITION FORM --- */}
-          {activeTab === 'nutrition' && (
-            <form
-              onSubmit={handleSaveNutrition}
-              className="bg-card p-6 rounded-2xl space-y-4 shadow-sm animate-in fade-in duration-300"
-            >
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-xs text-muted-foreground mb-1 font-medium">
-                    Calories (kcal)
-                  </label>
-                  <input
-                    type="number"
-                    className="w-full bg-input border border-border rounded-xl p-3 text-foreground placeholder-muted-foreground/50 focus:border-green-500 focus:ring-1 focus:ring-green-500 outline-none transition-all duration-200"
-                    value={nutrition.calories}
-                    onChange={(e) =>
-                      setNutrition({ ...nutrition, calories: parseInt(e.target.value) || 0 })
-                    }
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-muted-foreground mb-1 font-medium">
-                    Protein (g)
-                  </label>
-                  <input
-                    type="number"
-                    className="w-full bg-input border border-border rounded-xl p-3 text-foreground placeholder-muted-foreground/50 focus:border-green-500 focus:ring-1 focus:ring-green-500 outline-none transition-all duration-200"
-                    value={nutrition.protein_grams}
-                    onChange={(e) =>
-                      setNutrition({ ...nutrition, protein_grams: parseInt(e.target.value) || 0 })
-                    }
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-muted-foreground mb-1 font-medium flex items-center gap-1">
-                    <Droplets size={12} className="text-blue-500" /> Water (L)
-                  </label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    className="w-full bg-input border border-border rounded-xl p-3 text-foreground placeholder-muted-foreground/50 focus:border-green-500 focus:ring-1 focus:ring-green-500 outline-none transition-all duration-200"
-                    value={nutrition.water_liters}
-                    onChange={(e) =>
-                      setNutrition({ ...nutrition, water_liters: parseFloat(e.target.value) || 0 })
-                    }
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs text-muted-foreground mb-1 font-medium">
-                  Meals / Notes
-                </label>
-                <textarea
-                  placeholder="Breakfast: Eggs&#10;Lunch: Chicken..."
-                  className="w-full h-32 bg-input border border-border rounded-xl p-3 text-foreground placeholder-muted-foreground/50 focus:border-green-500 focus:ring-1 focus:ring-green-500 outline-none resize-none font-mono text-sm transition-all duration-200"
-                  value={nutrition.notes}
-                  onChange={(e) => setNutrition({ ...nutrition, notes: e.target.value })}
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full bg-green-500 hover:bg-green-600 text-white py-3 rounded-xl font-bold transition-all disabled:opacity-50 cursor-pointer shadow-sm hover:shadow"
-              >
-                {isLoading ? 'Processing...' : 'Log Nutrition'}
-              </button>
-            </form>
-          )}
+          <h1 className="font-serif text-3xl md:text-4xl font-semibold tracking-tight text-slate-900 dark:text-zinc-100">
+            Physical Protocol
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-zinc-400 leading-relaxed">
+            Log daily training output, hydration, and macro intake while monitoring neuromuscular
+            recovery across core muscle groups.
+          </p>
         </div>
 
-        {/* RIGHT COLUMN (40% -> 2/5 cols) */}
-        <div className="lg:col-span-2 space-y-6">
+        <div className="grid grid-cols-3 gap-2.5 shrink-0">
+          <div className="rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/80 dark:bg-white/[0.025] px-4 py-3 min-w-[96px]">
+            <span className="block text-[9px] font-mono uppercase tracking-[0.16em] text-slate-500 dark:text-zinc-500">
+              Calories
+            </span>
+            <span className="mt-1 block text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-zinc-100">
+              {nutrition.calories}
+            </span>
+          </div>
+          <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.06] dark:bg-emerald-500/[0.08] px-4 py-3 min-w-[96px]">
+            <span className="block text-[9px] font-mono uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-300/80">
+              Protein
+            </span>
+            <span className="mt-1 block text-xl font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-300">
+              {nutrition.protein_grams}g
+            </span>
+          </div>
+          <div className="rounded-xl border border-cyan-500/20 bg-cyan-500/[0.06] dark:bg-cyan-500/[0.08] px-4 py-3 min-w-[96px]">
+            <span className="block text-[9px] font-mono uppercase tracking-[0.16em] text-cyan-700 dark:text-cyan-300/80">
+              Hydration
+            </span>
+            <span className="mt-1 block text-xl font-bold font-mono tabular-nums text-cyan-700 dark:text-cyan-300">
+              {nutrition.water_liters}L
+            </span>
+          </div>
+        </div>
+      </header>
+
+      {/* BIOMETRIC TRENDLINES */}
+      <BiometricTrendlines />
+
+      {/* MAIN SPLIT GRID */}
+      <div className="flex flex-col xl:flex-row items-start gap-6">
+        {/* LEFT COLUMN: WORKOUT / NUTRITION LOGGER */}
+        <div className="flex-1 min-w-0 w-full space-y-4">
+          <div className="evosan-glass-card rounded-2xl overflow-hidden">
+            <div className="p-2 border-b border-slate-200/80 dark:border-white/[0.06] bg-slate-50/70 dark:bg-white/[0.02]">
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-200/60 dark:bg-black/40">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('workout')}
+                  className={`py-2.5 px-4 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                    activeTab === 'workout'
+                      ? 'bg-white dark:bg-[#14171c] text-slate-900 dark:text-zinc-100 shadow-sm border border-slate-200/80 dark:border-white/[0.08]'
+                      : 'text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'
+                  }`}
+                >
+                  <Dumbbell size={15} className={activeTab === 'workout' ? 'text-emerald-500' : ''} />
+                  Workout Log
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('nutrition')}
+                  className={`py-2.5 px-4 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                    activeTab === 'nutrition'
+                      ? 'bg-white dark:bg-[#14171c] text-slate-900 dark:text-zinc-100 shadow-sm border border-slate-200/80 dark:border-white/[0.08]'
+                      : 'text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'
+                  }`}
+                >
+                  <Utensils size={15} className={activeTab === 'nutrition' ? 'text-cyan-500' : ''} />
+                  Nutrition &amp; Hydration
+                </button>
+              </div>
+            </div>
+
+            {activeTab === 'workout' ? (
+              <form onSubmit={handleSaveWorkout} className="p-6 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs text-slate-500 dark:text-zinc-400">
+                    Session for <strong className="font-mono">{today}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={importRoutine}
+                    className="text-xs flex items-center gap-1.5 rounded-xl border border-cyan-500/25 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 px-3 py-1.5 font-medium transition-colors cursor-pointer"
+                  >
+                    <Dumbbell size={13} />
+                    Load Today&apos;s Routine
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className={labelClass}>Routine Name</label>
+                    <input
+                      type="text"
+                      placeholder="e.g., Push Day / Tempo Run"
+                      className={inputClass}
+                      value={workout.routine_name}
+                      onChange={(e) => setWorkout({ ...workout, routine_name: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className={labelClass}>Duration (Minutes)</label>
+                    <input
+                      type="number"
+                      className={inputClass}
+                      value={workout.duration_mins}
+                      onChange={(e) =>
+                        setWorkout({ ...workout, duration_mins: parseInt(e.target.value, 10) || 0 })
+                      }
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className={labelClass}>Exercises &amp; Sets</label>
+                  <textarea
+                    placeholder={'Bench Press: 80kg 3x8\nIncline Dumbbell: 30kg 3x12...'}
+                    className={`${inputClass} h-36 resize-none font-mono`}
+                    value={workout.exercises}
+                    onChange={(e) => setWorkout({ ...workout, exercises: e.target.value })}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center text-[10px] font-mono uppercase tracking-[0.16em] text-slate-500 dark:text-zinc-400">
+                    <span>Session Intensity</span>
+                    <span className="text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
+                      {workout.intensity} / 10
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min="1"
+                    max="10"
+                    className="w-full h-1.5 bg-slate-200 dark:bg-white/[0.1] rounded-lg appearance-none cursor-pointer accent-emerald-500"
+                    value={workout.intensity}
+                    onChange={(e) =>
+                      setWorkout({ ...workout, intensity: parseInt(e.target.value, 10) || 1 })
+                    }
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="evosan-cta-btn w-full py-3 rounded-xl text-xs font-semibold tracking-wide flex items-center justify-center gap-2 disabled:opacity-45 cursor-pointer"
+                >
+                  {isSavingWorkout && <Loader2 size={14} className="animate-spin" />}
+                  {isSavingWorkout ? 'Saving Workout...' : 'Log Workout Session'}
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleSaveNutrition} className="p-6 space-y-5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="space-y-1.5">
+                    <label className={labelClass}>Calories (kcal)</label>
+                    <input
+                      type="number"
+                      className={inputClass}
+                      value={nutrition.calories}
+                      onChange={(e) =>
+                        setNutrition({ ...nutrition, calories: parseInt(e.target.value, 10) || 0 })
+                      }
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className={labelClass}>Protein (g)</label>
+                    <input
+                      type="number"
+                      className={inputClass}
+                      value={nutrition.protein_grams}
+                      onChange={(e) =>
+                        setNutrition({
+                          ...nutrition,
+                          protein_grams: parseInt(e.target.value, 10) || 0,
+                        })
+                      }
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className={`${labelClass} flex items-center gap-1`}>
+                      <Droplets size={11} className="text-cyan-500" /> Water (L)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      className={inputClass}
+                      value={nutrition.water_liters}
+                      onChange={(e) =>
+                        setNutrition({
+                          ...nutrition,
+                          water_liters: parseFloat(e.target.value) || 0,
+                        })
+                      }
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className={labelClass}>Meals &amp; Intake Notes</label>
+                  <textarea
+                    placeholder={'Breakfast: Eggs & oats\nLunch: Chicken breast & rice...'}
+                    className={`${inputClass} h-36 resize-none font-mono`}
+                    value={nutrition.notes}
+                    onChange={(e) => setNutrition({ ...nutrition, notes: e.target.value })}
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="evosan-cta-btn w-full py-3 rounded-xl text-xs font-semibold tracking-wide flex items-center justify-center gap-2 disabled:opacity-45 cursor-pointer"
+                >
+                  {isSavingNutrition && <Loader2 size={14} className="animate-spin" />}
+                  {isSavingNutrition ? 'Saving Nutrition...' : 'Log Nutrition Intake'}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+
+        {/* RIGHT COLUMN: RECOVERY + FUEL GAUGE + PR TERMINAL */}
+        <div className="w-full xl:w-[460px] 2xl:w-[500px] shrink-0 space-y-6">
           <MuscleMatrix />
+          {activeTab === 'nutrition' && (
+            <FuelGauge calories={nutrition.calories} protein={nutrition.protein_grams} />
+          )}
           <PRTerminal />
         </div>
       </div>

@@ -83,7 +83,7 @@
 .lamp-particles {
   position: absolute;
   inset: 0;
-  opacity: 0;
+  opacity: 0.25;
   transition: opacity 0.9s ease;
 }
 
@@ -186,6 +186,70 @@
 .lamp-auth-root.is-on .lamp-hairline {
   width: 46px;
   background: linear-gradient(90deg, transparent, hsla(var(--lamp-hue), 75%, 65%, 0.65), transparent);
+}
+
+.lamp-brand-greeting {
+  margin-top: 10px;
+  font-size: 0.82rem;
+  color: var(--lamp-text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  line-height: 1.45;
+}
+
+.lamp-greeting-prefix {
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: #aeb6be;
+}
+
+.lamp-highlight-name {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #f4d786;
+  background: rgba(183, 156, 89, 0.14);
+  border: 1px solid rgba(183, 156, 89, 0.42);
+  box-shadow: 0 0 18px rgba(183, 156, 89, 0.18);
+  transition:
+    color 0.45s ease,
+    background 0.45s ease,
+    border-color 0.45s ease,
+    box-shadow 0.45s ease;
+}
+
+.lamp-auth-root.is-on .lamp-highlight-name {
+  color: hsl(var(--lamp-hue), 95%, 80%);
+  background: hsla(var(--lamp-hue), 85%, 60%, 0.16);
+  border-color: hsla(var(--lamp-hue), 90%, 66%, 0.5);
+  box-shadow: 0 0 22px hsla(var(--lamp-hue), 92%, 62%, 0.28);
+}
+
+.lamp-card-name-highlight {
+  color: hsl(var(--lamp-hue), 90%, 74%);
+  text-shadow: 0 0 22px hsla(var(--lamp-hue), 90%, 62%, 0.35);
+}
+
+.lamp-greeting-sep {
+  opacity: 0.45;
+}
+
+.lamp-brand-quote {
+  font-family: var(--font-serif, 'Cormorant Garamond', Georgia, serif);
+  font-style: italic;
+  font-size: 0.96rem;
+  color: #8b9198;
+  transition: color 0.45s ease;
+}
+
+.lamp-auth-root.is-on .lamp-brand-quote {
+  color: #cbd5e1;
 }
 
 /* =========================
@@ -553,12 +617,270 @@
 }
 
 /* =========================
-   Auth Card
+   Auth & Standby Card Stack
    ========================= */
 .lamp-card-column {
-  display: flex;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   width: 100%;
+  position: relative;
+}
+
+.lamp-standby-card,
+.lamp-auth-card {
+  grid-area: 1 / 1;
+}
+
+.lamp-standby-card {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  max-width: 400px;
+  padding: 28px 26px 24px;
+  border-radius: var(--lamp-radius-card);
+  background: rgba(14, 17, 19, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(183, 156, 89, 0.22);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.68),
+    inset 0 1px 0 rgba(244, 215, 134, 0.14);
+
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 0.45s var(--lamp-ease-spring),
+    transform 0.5s var(--lamp-ease-spring),
+    visibility 0s linear 0s;
+}
+
+.lamp-auth-root.is-on .lamp-standby-card {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-14px) scale(0.96);
+  transition:
+    opacity 0.35s var(--lamp-ease-spring),
+    transform 0.45s var(--lamp-ease-spring),
+    visibility 0s linear 0.45s;
+}
+
+.lamp-standby-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  color: #8b9198;
+}
+
+.lamp-standby-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e5c36c;
+  box-shadow: 0 0 10px rgba(229, 195, 108, 0.75);
+  animation: lampStandbyPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes lampStandbyPulse {
+  0%,
+  100% {
+    transform: scale(0.88);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scale(1.22);
+    opacity: 1;
+  }
+}
+
+.lamp-standby-greeting {
+  margin-top: 18px;
+}
+
+.lamp-standby-time {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: #9ca3af;
+}
+
+.lamp-standby-name {
+  margin-top: 4px;
+  font-family: var(--font-serif, 'Cormorant Garamond', Georgia, serif);
+  font-size: clamp(2.1rem, 4vw, 2.7rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  background: linear-gradient(
+    110deg,
+    #b79c59 0%,
+    #f8e6a8 35%,
+    #ffffff 50%,
+    #e5c36c 65%,
+    #b79c59 100%
+  );
+  background-size: 240% auto;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 18px rgba(229, 195, 108, 0.24));
+  animation: lampNameShimmer 5.5s linear infinite;
+}
+
+@keyframes lampNameShimmer {
+  0% {
+    background-position: 0% center;
+  }
+  100% {
+    background-position: 240% center;
+  }
+}
+
+.lamp-quote-stage {
+  margin-top: 20px;
+  padding: 16px 16px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  position: relative;
+  overflow: hidden;
+}
+
+.lamp-quote-animated {
+  animation: lampQuoteEnter 0.65s var(--lamp-ease-spring) both;
+}
+
+@keyframes lampQuoteEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.lamp-quote-pillar {
+  display: inline-block;
+  font-size: 0.58rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: #e5c36c;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(183, 156, 89, 0.14);
+  border: 1px solid rgba(183, 156, 89, 0.3);
+}
+
+.lamp-quote-text {
+  margin-top: 10px;
+  font-family: var(--font-serif, 'Cormorant Garamond', Georgia, serif);
+  font-style: italic;
+  font-size: 1.18rem;
+  line-height: 1.45;
+  color: #e5e7eb;
+}
+
+.lamp-quote-progress-track {
+  margin-top: 14px;
+  height: 2px;
+  width: 100%;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.lamp-quote-progress-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, rgba(183, 156, 89, 0.45), #f4d786);
+  transform-origin: left center;
+  animation: lampQuoteTimer 6s linear forwards;
+}
+
+@keyframes lampQuoteTimer {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.lamp-standby-actions {
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lamp-illuminate-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 16px;
+  border-radius: var(--lamp-radius-input);
+  background: linear-gradient(135deg, rgba(229, 195, 108, 0.22), rgba(183, 156, 89, 0.1));
+  border: 1px solid rgba(229, 195, 108, 0.45);
+  color: #f8e6a8;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition:
+    transform 0.25s var(--lamp-ease-spring),
+    background 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.lamp-illuminate-btn svg {
+  width: 15px;
+  height: 15px;
+  transition: transform 0.25s var(--lamp-ease-spring);
+}
+
+.lamp-illuminate-btn:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(135deg, rgba(229, 195, 108, 0.32), rgba(183, 156, 89, 0.16));
+  box-shadow: 0 10px 24px -8px rgba(229, 195, 108, 0.35);
+}
+
+.lamp-illuminate-btn:hover svg {
+  transform: translateX(3px);
+}
+
+.lamp-next-quote-btn {
+  padding: 11px 13px;
+  border-radius: var(--lamp-radius-input);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #9ca3af;
+  font-size: 0.74rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.lamp-next-quote-btn:hover {
+  color: #f3f4f6;
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .lamp-auth-card {

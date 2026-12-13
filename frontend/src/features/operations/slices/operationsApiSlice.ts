@@ -22,6 +22,13 @@ export const operationsApiSlice = localApiSlice.injectEndpoints({
       }),
       invalidatesTags: ['Missions'],
     }),
+    deleteMission: builder.mutation({
+      query: (id: string) => ({
+        url: `/operations/missions?id=${encodeURIComponent(id)}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['Missions'],
+    }),
     getArchives: builder.query({
       query: () => '/operations/archives',
       providesTags: ['Archives'],
@@ -34,6 +41,13 @@ export const operationsApiSlice = localApiSlice.injectEndpoints({
       }),
       invalidatesTags: ['Archives'],
     }),
+    deleteArchive: builder.mutation({
+      query: (id: string) => ({
+        url: `/operations/archives?id=${encodeURIComponent(id)}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['Archives'],
+    }),
   }),
 });
 
@@ -41,6 +55,8 @@ export const {
   useGetMissionsQuery,
   useAddMissionMutation,
   useUpdateMissionMutation,
+  useDeleteMissionMutation,
   useGetArchivesQuery,
   useAddArchiveMutation,
+  useDeleteArchiveMutation,
 } = operationsApiSlice;

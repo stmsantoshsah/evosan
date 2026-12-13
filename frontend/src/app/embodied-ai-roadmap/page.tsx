@@ -321,9 +321,9 @@ const EMBODIED_AI_ROADMAP_DATA: Subject[] = [
     id: 'rl_control',
     name: 'RL & Control',
     icon: Compass,
-    color: 'text-yellow-500',
-    bgGradient: 'from-yellow-500/10 to-yellow-500/[0.02] border-yellow-500/20',
-    badgeColor: 'bg-yellow-500/15 text-yellow-500 border border-yellow-500/20',
+    color: 'text-cyan-500',
+    bgGradient: 'from-cyan-500/10 to-cyan-500/[0.02] border-cyan-500/20',
+    badgeColor: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20',
     badgeText: 'Decision & Execution',
     description:
       'Markov Decision Processes, deep reinforcement learning, PID feedback, and Model Predictive Control.',
@@ -626,21 +626,19 @@ export default function EmbodiedAIRoadmap() {
   }
 
   return (
-    <div className="space-y-6 px-4 md:px-8 py-6 max-w-[1600px] mx-auto animate-in fade-in duration-300">
+    <div className="space-y-6 pb-10 max-w-[1600px] mx-auto animate-in fade-in duration-300">
       {/* HEADER BLOCK */}
-      <div className="relative overflow-hidden bg-card/30 p-6 rounded-2xl border border-border/40 backdrop-blur-md">
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <header className="evosan-glass-card p-6 md:p-7 rounded-2xl">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div>
-            <div className="flex items-center gap-2 text-rose-500 mb-1.5">
-              <Award size={18} className="animate-pulse" />
-              <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-primary">
-                Advanced Curriculum
-              </span>
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-[10px] font-mono font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-300 mb-2">
+              <Award size={13} />
+              Advanced Curriculum
             </div>
-            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
-              Embodied AI & Robotics Syllabus
+            <h1 className="font-serif text-3xl md:text-4xl font-semibold tracking-tight text-slate-900 dark:text-zinc-100">
+              Embodied AI &amp; Robotics Syllabus
             </h1>
-            <p className="text-muted-foreground text-xs md:text-sm max-w-2xl mt-1">
+            <p className="text-slate-500 dark:text-zinc-400 text-xs md:text-sm max-w-2xl mt-1.5">
               Step-by-step master study guide covering mathematical rigor, deep vision, sequence
               transformers, reinforcement control loops, ROS2 integration, and optimized system
               deployments.
@@ -648,7 +646,7 @@ export default function EmbodiedAIRoadmap() {
           </div>
 
           {/* Master Progress Indicator */}
-          <div className="flex items-center gap-4 bg-card/80 p-4 rounded-xl border border-border/80 shadow-md">
+          <div className="flex items-center gap-4 bg-slate-50/80 dark:bg-white/[0.03] p-4 rounded-xl border border-slate-200/80 dark:border-white/[0.08]">
             <div className="relative w-12 h-12 flex items-center justify-center flex-shrink-0">
               <svg className="absolute w-full h-full transform -rotate-90">
                 <circle
@@ -656,7 +654,7 @@ export default function EmbodiedAIRoadmap() {
                   cy="24"
                   r="20"
                   stroke="currentColor"
-                  className="text-muted/20"
+                  className="text-slate-200 dark:text-white/[0.08]"
                   strokeWidth="3"
                   fill="transparent"
                 />
@@ -665,31 +663,31 @@ export default function EmbodiedAIRoadmap() {
                   cy="24"
                   r="20"
                   stroke="currentColor"
-                  className="text-primary transition-all duration-700"
+                  className="text-emerald-500 transition-all duration-700"
                   strokeWidth="3.5"
                   fill="transparent"
                   strokeDasharray={2 * Math.PI * 20}
                   strokeDashoffset={2 * Math.PI * 20 * (1 - overallPercentage / 100)}
                 />
               </svg>
-              <span className="text-[11px] font-mono font-extrabold text-foreground">
+              <span className="text-[11px] font-mono font-bold text-slate-900 dark:text-zinc-100">
                 {overallPercentage}%
               </span>
             </div>
             <div>
-              <span className="text-[8px] font-bold uppercase tracking-wider text-muted-foreground block">
+              <span className="text-[9px] font-mono uppercase tracking-[0.16em] text-slate-500 dark:text-zinc-400 block">
                 Total Syllabus Progress
               </span>
-              <span className="text-sm font-extrabold text-foreground block">
+              <span className="text-sm font-semibold text-slate-900 dark:text-zinc-100 block">
                 {completedSubtopicsCount} of {totalSubtopicsCount} Skills Mastered
               </span>
             </div>
           </div>
         </div>
-      </div>
+      </header>
 
-      {/* SKEUOMORPHIC NAVIGATION TABS */}
-      <div className="flex flex-wrap gap-2 pb-2 border-b border-border/40">
+      {/* STUDIO NAVIGATION TABS */}
+      <div className="evosan-glass-card rounded-2xl p-2 flex flex-wrap gap-1.5">
         {EMBODIED_AI_ROADMAP_DATA.map((subject) => {
           const isActive = activeTab === subject.id;
           const SubIcon = subject.icon;
@@ -706,24 +704,23 @@ export default function EmbodiedAIRoadmap() {
             <button
               key={subject.id}
               onClick={() => setActiveTab(subject.id)}
-              className={`flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold transition-all relative ${
+              className={`flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-xl transition-all cursor-pointer ${
                 isActive
-                  ? 'btn-plush-base btn-plush-blue text-sky-950 dark:text-sky-100 shadow-md border border-sky-400/20'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/40 rounded-xl border border-transparent'
+                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 shadow-sm'
+                  : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100 hover:bg-slate-100 dark:hover:bg-white/[0.04] border border-transparent'
               }`}
             >
               <SubIcon
                 size={14}
-                className={isActive ? 'text-sky-600 dark:text-sky-300' : 'text-muted-foreground'}
+                className={isActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400 dark:text-zinc-500'}
               />
               <span>{subject.name}</span>
 
-              {/* Micro badge showing completed percentage inside active tab */}
               <span
-                className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-full ${
+                className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded-full ${
                   isActive
-                    ? 'bg-sky-500/20 text-sky-850 dark:text-sky-200'
-                    : 'bg-muted text-muted-foreground'
+                    ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-200'
+                    : 'bg-slate-200/70 dark:bg-white/[0.06] text-slate-500 dark:text-zinc-400'
                 }`}
               >
                 {subjectPct}%
@@ -733,18 +730,18 @@ export default function EmbodiedAIRoadmap() {
         })}
         <button
           onClick={() => setActiveTab('study-plan')}
-          className={`flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold transition-all relative ${
+          className={`flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-xl transition-all cursor-pointer ${
             activeTab === 'study-plan'
-              ? 'btn-plush-base btn-plush-blue text-sky-950 dark:text-sky-100 shadow-md border border-sky-400/20'
-              : 'text-muted-foreground hover:text-foreground hover:bg-muted/40 rounded-xl border border-transparent'
+              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 shadow-sm'
+              : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100 hover:bg-slate-100 dark:hover:bg-white/[0.04] border border-transparent'
           }`}
         >
           <Calendar
             size={14}
             className={
               activeTab === 'study-plan'
-                ? 'text-sky-600 dark:text-sky-300'
-                : 'text-muted-foreground'
+                ? 'text-emerald-600 dark:text-emerald-400'
+                : 'text-slate-400 dark:text-zinc-500'
             }
           />
           <span>14-Week Plan</span>
@@ -842,7 +839,7 @@ export default function EmbodiedAIRoadmap() {
                             topic.importance === 'Critical'
                               ? 'bg-rose-500'
                               : topic.importance === 'Important'
-                                ? 'bg-yellow-500'
+                                ? 'bg-cyan-500'
                                 : 'bg-slate-400'
                           }`}
                         />
@@ -855,7 +852,7 @@ export default function EmbodiedAIRoadmap() {
                               className={`text-[8px] font-bold px-1.5 py-0.5 rounded ${
                                 topic.importance === 'Critical'
                                   ? 'bg-rose-500/10 text-rose-500'
-                                  : 'bg-yellow-500/10 text-yellow-500'
+                                  : 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400'
                               }`}
                             >
                               {topic.importance}

@@ -1,4 +1,5 @@
 'use client';
+
 import { useState } from 'react';
 import {
   Shield,
@@ -11,6 +12,9 @@ import {
   Save,
   Share2,
   LogOut,
+  Mail,
+  Check,
+  X,
 } from 'lucide-react';
 import { AchievementBadge } from './AchievementBadge';
 import toast from 'react-hot-toast';
@@ -30,264 +34,312 @@ export function ProfileView({
   onSaveManifesto,
   onLogout,
 }: ProfileViewProps) {
-  // Manifesto State
   const [isEditingManifesto, setIsEditingManifesto] = useState(false);
   const [manifestoContent, setManifestoContent] = useState(profile.bio || '');
+  const [copiedLink, setCopiedLink] = useState(false);
 
   const stats = gamification.stats || {};
   const badges = gamification.badges || [];
+  const xp = Number(gamification.xp || 0);
+  const nextLevelXP = Number(gamification.nextLevelXP || 1000);
+  const levelProgressPct = Math.min(Math.max((xp % 1000) / 10, 0), 100);
+  const displayName = profile.full_name || profile.name || 'Operator';
 
   const handleSave = async () => {
     if (!onSaveManifesto) return;
     await onSaveManifesto(manifestoContent);
     setIsEditingManifesto(false);
+    toast.success('System Manifesto updated');
+  };
+
+  const handleCopyPublicLink = () => {
+    const cleanName = displayName.replace(/\s+/g, '').toLowerCase();
+    const url = `${window.location.origin}/share/${cleanName}`;
+    navigator.clipboard.writeText(url);
+    setCopiedLink(true);
+    toast.success('Public profile link copied');
+    setTimeout(() => setCopiedLink(false), 2000);
   };
 
   return (
-    <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8 animate-in fade-in duration-500">
-      {/* --- LEFT COLUMN: PLAYER CARD (30%) --- */}
-      <div className="lg:col-span-4 space-y-6">
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden relative">
-          {/* Header Gradient */}
-          <div className="h-24 bg-gradient-to-b from-teal-900/40 to-zinc-900 border-b border-teal-500/20"></div>
-
-          <div className="px-6 pb-6 -mt-12 flex flex-col items-center text-center">
-            {/* Avatar */}
-            <div className="w-32 h-32 rounded-2xl bg-zinc-950 border-4 border-zinc-900 shadow-xl overflow-hidden mb-4 relative group">
-              {profile.avatarUrl ? (
-                <img
-                  src={profile.avatarUrl}
-                  alt={profile.name}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <img
-                  src={`https://api.dicebear.com/7.x/notionists/svg?seed=${profile.name}`}
-                  alt="Avatar"
-                  className="w-full h-full object-cover"
-                />
-              )}
-              {/* Level Badge Overlay */}
-              <div className="absolute -bottom-2 -right-2 bg-zinc-950 border border-teal-500/50 text-teal-400 text-xs font-bold px-2 py-1 rounded-lg shadow-lg">
-                Lvl {gamification.level || 1}
-              </div>
-            </div>
-
-            {/* Identity */}
-            <div className="flex items-center justify-center gap-2 mb-1">
-              <h2 className="text-xl font-bold text-white capitalize">{profile.name}</h2>
-              <button
-                onClick={() => {
-                  // Use explicit hostname for public link if possible, or fallback
-                  // Clean name for URL
-                  const cleanName = profile.name.replace(/\s+/g, '').toLowerCase();
-                  const url = `${window.location.origin}/share/${cleanName}`;
-                  navigator.clipboard.writeText(url);
-                  toast.success('Public Uplink Copied', {
-                    icon: '🔗',
-                    style: {
-                      background: '#18181b',
-                      color: '#2dd4bf',
-                      border: '1px solid #115e59',
-                    },
-                  });
-                }}
-                className="text-zinc-600 hover:text-teal-400 transition-colors"
-                title="Copy Public Uplink"
-              >
-                <Share2 size={16} />
-              </button>
-            </div>
-            <div className="flex items-center gap-2 mb-6">
-              <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-teal-500/10 text-teal-400 border border-teal-500/20">
-                {gamification.title || 'Unknown Entity'}
-              </span>
-            </div>
-
-            {/* XP Bar */}
-            <div className="w-full mb-6">
-              <div className="flex justify-between text-[10px] uppercase text-zinc-500 font-bold mb-2">
-                <span>Progress</span>
-                <span>
-                  {gamification.xp} / {gamification.nextLevelXP} XP
-                </span>
-              </div>
-              <div className="h-2 w-full bg-zinc-800 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-gradient-to-r from-teal-600 to-emerald-500 shadow-[0_0_10px_rgba(20,184,166,0.5)]"
-                  style={{ width: `${(gamification.xp % 1000) / 10}%` }}
-                ></div>
-              </div>
-              <p className="text-[10px] text-zinc-600 mt-2 text-center">
-                {gamification.nextLevelXP - gamification.xp} XP to{' '}
-                {gamification.title === '10x Engineer' ? 'Self Actualization' : 'Next Rank'}
-              </p>
-            </div>
-
-            {/* System Uptime */}
-            <div className="w-full pt-4 border-t border-zinc-800">
-              <div className="flex justify-between items-center text-xs">
-                <span className="text-zinc-500 uppercase tracking-wider font-bold">
-                  System Uptime
-                </span>
-                <span className="text-teal-400 font-mono">{stats.uptime || 0} Days</span>
-              </div>
-            </div>
-          </div>
+    <div className="w-full max-w-[1600px] mx-auto px-4 md:px-8 py-4 md:py-6 space-y-6 animate-in fade-in duration-500">
+      {/* Studio Header */}
+      <div className="evosan-glass-card rounded-2xl p-5 md:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-widest bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25">
+            Operator Dossier
+          </span>
+          <h1 className="font-serif text-3xl font-semibold text-foreground tracking-tight mt-1.5 leading-none">
+            Identity &amp; Telemetry
+          </h1>
         </div>
 
-        {/* Contact/Compact Info */}
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-          <h3 className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-4">
-            Identity Matrix
-          </h3>
-          <div className="space-y-3">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded bg-zinc-800 text-zinc-500">
-                <Shield size={14} />
-              </div>
-              <div className="flex-1">
-                <p className="text-[10px] text-zinc-500 uppercase">Role</p>
-                <p className="text-xs text-zinc-300 font-medium">{profile.role}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded bg-zinc-800 text-zinc-500">
-                <Clock size={14} />
-              </div>
-              <div className="flex-1">
-                <p className="text-[10px] text-zinc-500 uppercase">Joined</p>
-                <p className="text-xs text-zinc-300 font-medium">
-                  {new Date(profile.joinedAt).toLocaleDateString()}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* NEW LOGOUT BUTTON */}
-          {isEditable && onLogout && (
-            <div className="mt-6 pt-6 border-t border-zinc-800">
-              <button
-                onClick={onLogout}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-500 text-xs font-bold uppercase tracking-wider transition-colors border border-red-500/20"
-              >
-                <LogOut size={16} /> System Logout
-              </button>
-            </div>
-          )}
-        </div>
+        <button
+          type="button"
+          onClick={handleCopyPublicLink}
+          className="px-4 py-2 rounded-xl text-xs font-medium bg-slate-50 dark:bg-black/35 border border-slate-200/90 dark:border-white/10 hover:border-emerald-500/40 text-foreground inline-flex items-center gap-2 transition-all cursor-pointer self-start sm:self-auto"
+        >
+          {copiedLink ? <Check size={14} className="text-emerald-500" /> : <Share2 size={14} />}
+          {copiedLink ? 'Link Copied' : 'Share Public Card'}
+        </button>
       </div>
 
-      {/* --- RIGHT COLUMN: TROPHY CASE (70%) --- */}
-      <div className="lg:col-span-8 space-y-6 md:space-y-8">
-        {/* 1. LIFETIME STATS (The "Black Box") */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="bg-zinc-900 border border-zinc-800 p-4 rounded-xl">
-            <div className="flex items-center gap-2 mb-3 text-orange-400">
-              <Dumbbell size={16} />
-              <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
-                Workouts
-              </span>
-            </div>
-            <p className="text-2xl font-bold text-white">{stats.totalWorkouts || 0}</p>
-            <p className="text-[10px] text-zinc-600 mt-1">Sessions Completed</p>
-          </div>
-          <div className="bg-zinc-900 border border-zinc-800 p-4 rounded-xl">
-            <div className="flex items-center gap-2 mb-3 text-cyan-400">
-              <BookOpen size={16} />
-              <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
-                Knowledge
-              </span>
-            </div>
-            <p className="text-2xl font-bold text-white">{stats.knowledgeIngested || 0}</p>
-            <p className="text-[10px] text-zinc-600 mt-1">Pages Ingested</p>
-          </div>
-          <div className="bg-zinc-900 border border-zinc-800 p-4 rounded-xl">
-            <div className="flex items-center gap-2 mb-3 text-purple-400">
-              <Zap size={16} />
-              <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
-                Volume
-              </span>
-            </div>
-            <p className="text-2xl font-bold text-white">
-              {(stats.volumeMoved / 1000).toFixed(1)}k
-            </p>
-            <p className="text-[10px] text-zinc-600 mt-1">Kg Moved</p>
-          </div>
-          <div className="bg-zinc-900 border border-zinc-800 p-4 rounded-xl">
-            <div className="flex items-center gap-2 mb-3 text-emerald-400">
-              <Activity size={16} />
-              <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
-                Reliability
-              </span>
-            </div>
-            <p className="text-2xl font-bold text-white">{stats.reliability || 0}%</p>
-            <p className="text-[10px] text-zinc-600 mt-1">System Consistency</p>
-          </div>
-        </div>
+      {/* Main 12-Col Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 md:gap-6">
+        {/* --- LEFT COLUMN: OPERATOR CARD (4 cols) --- */}
+        <div className="lg:col-span-4 space-y-5">
+          <div className="evosan-glass-card rounded-2xl overflow-hidden">
+            <div className="h-24 bg-gradient-to-r from-emerald-500/15 via-cyan-500/10 to-transparent border-b border-border" />
 
-        {/* 2. BADGE GRID */}
-        <div>
-          <h3 className="text-sm font-bold text-zinc-400 uppercase tracking-widest mb-4 flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-teal-500"></span>
-            Achievement Protocol
-          </h3>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {badges.map((badge: any) => (
-              <AchievementBadge
-                key={badge.id}
-                title={badge.title}
-                description={badge.description}
-                isUnlocked={badge.unlocked}
-                icon={badge.icon}
-              />
-            ))}
-          </div>
-        </div>
+            <div className="px-6 pb-6 -mt-12 flex flex-col items-center text-center">
+              {/* Avatar */}
+              <div className="w-28 h-28 rounded-2xl bg-card border-4 border-card shadow-lg overflow-hidden mb-4 relative">
+                <img
+                  src={
+                    profile.avatarUrl ||
+                    `https://api.dicebear.com/7.x/notionists/svg?seed=${encodeURIComponent(displayName)}`
+                  }
+                  alt={displayName}
+                  className="w-full h-full object-cover bg-slate-100 dark:bg-zinc-900"
+                />
+                <div className="absolute bottom-1.5 right-1.5 bg-background/90 backdrop-blur border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 text-[10px] font-mono font-bold px-2 py-0.5 rounded-md shadow">
+                  Lvl {gamification.level || 1}
+                </div>
+              </div>
 
-        {/* 3. THE MANIFESTO */}
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 relative group">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
-              System Manifesto
+              <h2 className="font-serif text-2xl font-semibold text-foreground capitalize">
+                {displayName}
+              </h2>
+              <span className="mt-1.5 mb-5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+                {gamification.title || 'Script Kiddie'}
+              </span>
+
+              {/* XP Bar */}
+              <div className="w-full mb-5">
+                <div className="flex justify-between text-[10px] font-mono uppercase text-muted-foreground font-semibold mb-1.5">
+                  <span>Progress</span>
+                  <span>
+                    {xp} / {nextLevelXP} XP
+                  </span>
+                </div>
+                <div className="h-2 w-full bg-slate-200/80 dark:bg-black/45 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-700"
+                    style={{ width: `${levelProgressPct}%` }}
+                  />
+                </div>
+                <p className="text-[10px] font-mono text-muted-foreground mt-2">
+                  {Math.max(nextLevelXP - xp, 0)} XP to{' '}
+                  {gamification.title === '10x Engineer' ? 'Self Actualization' : 'Next Rank'}
+                </p>
+              </div>
+
+              {/* System Uptime */}
+              <div className="w-full pt-4 border-t border-border flex justify-between items-center text-xs">
+                <span className="text-muted-foreground uppercase tracking-wider font-mono text-[10px] font-semibold">
+                  System Uptime
+                </span>
+                <span className="text-emerald-600 dark:text-emerald-400 font-mono font-semibold">
+                  {stats.uptime || 0} Days
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Identity Matrix */}
+          <div className="evosan-glass-card rounded-2xl p-6">
+            <h3 className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-[0.2em] mb-4">
+              Identity Matrix
             </h3>
-            {isEditable &&
-              (!isEditingManifesto ? (
+            <div className="space-y-3">
+              {profile.email && (
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-lg bg-slate-100 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/10 text-muted-foreground">
+                    <Mail size={14} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[10px] font-mono text-muted-foreground uppercase">Email</p>
+                    <p className="text-xs text-foreground font-medium truncate">{profile.email}</p>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-slate-100 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/10 text-muted-foreground">
+                  <Shield size={14} />
+                </div>
+                <div className="flex-1">
+                  <p className="text-[10px] font-mono text-muted-foreground uppercase">Role</p>
+                  <p className="text-xs text-foreground font-medium">{profile.role || 'ENGINEER'}</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-slate-100 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/10 text-muted-foreground">
+                  <Clock size={14} />
+                </div>
+                <div className="flex-1">
+                  <p className="text-[10px] font-mono text-muted-foreground uppercase">Joined</p>
+                  <p className="text-xs text-foreground font-medium" suppressHydrationWarning>
+                    {profile.joinedAt ? new Date(profile.joinedAt).toLocaleDateString() : '—'}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {isEditable && onLogout && (
+              <div className="mt-6 pt-5 border-t border-border">
                 <button
-                  onClick={() => setIsEditingManifesto(true)}
-                  className="text-zinc-600 hover:text-white transition-colors"
+                  type="button"
+                  onClick={onLogout}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/18 text-rose-600 dark:text-rose-400 text-xs font-bold uppercase tracking-wider transition-colors border border-rose-500/25 cursor-pointer"
                 >
-                  <Edit3 size={14} />
+                  <LogOut size={15} /> System Logout
                 </button>
-              ) : (
-                <button
-                  onClick={handleSave}
-                  className="text-emerald-500 hover:text-emerald-400 transition-colors flex items-center gap-1 text-xs font-bold uppercase"
-                >
-                  <Save size={14} /> Save Objective
-                </button>
-              ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* --- RIGHT COLUMN: TROPHY CASE & MANIFESTO (8 cols) --- */}
+        <div className="lg:col-span-8 space-y-6">
+          {/* Lifetime Telemetry */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="evosan-glass-card evosan-glass-card-interactive p-4 md:p-5 rounded-2xl">
+              <div className="flex items-center gap-2 mb-2.5">
+                <div className="w-7 h-7 rounded-lg bg-teal-500/12 border border-teal-500/25 flex items-center justify-center text-teal-600 dark:text-teal-400">
+                  <Dumbbell size={14} />
+                </div>
+                <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-muted-foreground">
+                  Workouts
+                </span>
+              </div>
+              <p className="text-2xl font-bold text-foreground">{stats.totalWorkouts || 0}</p>
+              <p className="text-[10px] text-muted-foreground mt-1">Sessions Completed</p>
+            </div>
+
+            <div className="evosan-glass-card evosan-glass-card-interactive p-4 md:p-5 rounded-2xl">
+              <div className="flex items-center gap-2 mb-2.5">
+                <div className="w-7 h-7 rounded-lg bg-cyan-500/12 border border-cyan-500/25 flex items-center justify-center text-cyan-600 dark:text-cyan-400">
+                  <BookOpen size={14} />
+                </div>
+                <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-muted-foreground">
+                  Knowledge
+                </span>
+              </div>
+              <p className="text-2xl font-bold text-foreground">{stats.knowledgeIngested || 0}</p>
+              <p className="text-[10px] text-muted-foreground mt-1">Pages Ingested</p>
+            </div>
+
+            <div className="evosan-glass-card evosan-glass-card-interactive p-4 md:p-5 rounded-2xl">
+              <div className="flex items-center gap-2 mb-2.5">
+                <div className="w-7 h-7 rounded-lg bg-sky-500/12 border border-sky-500/25 flex items-center justify-center text-sky-600 dark:text-sky-400">
+                  <Zap size={14} />
+                </div>
+                <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-muted-foreground">
+                  Volume
+                </span>
+              </div>
+              <p className="text-2xl font-bold text-foreground">
+                {((stats.volumeMoved || 0) / 1000).toFixed(1)}k
+              </p>
+              <p className="text-[10px] text-muted-foreground mt-1">Kg Moved</p>
+            </div>
+
+            <div className="evosan-glass-card evosan-glass-card-interactive p-4 md:p-5 rounded-2xl">
+              <div className="flex items-center gap-2 mb-2.5">
+                <div className="w-7 h-7 rounded-lg bg-emerald-500/12 border border-emerald-500/25 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+                  <Activity size={14} />
+                </div>
+                <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-muted-foreground">
+                  Reliability
+                </span>
+              </div>
+              <p className="text-2xl font-bold text-foreground">{stats.reliability || 0}%</p>
+              <p className="text-[10px] text-muted-foreground mt-1">System Consistency</p>
+            </div>
           </div>
 
-          {isEditingManifesto ? (
-            <textarea
-              value={manifestoContent}
-              onChange={(e) => setManifestoContent(e.target.value)}
-              className="w-full bg-zinc-950 border border-zinc-700/50 rounded-lg p-4 text-zinc-300 font-mono text-sm leading-relaxed outline-none focus:border-indigo-500/50 min-h-[120px]"
-              placeholder="Draft your mission statement..."
-            />
-          ) : (
-            <div className="relative">
-              <div className="absolute left-0 top-0 bottom-0 w-1 bg-indigo-500/20 rounded-full"></div>
-              <p className="pl-6 text-zinc-300 font-mono text-sm md:text-base leading-relaxed italic opacity-80">
-                "
-                {manifestoContent ||
-                  'I am building this system to become the most disciplined version of myself, ensuring my physical hardware (body) can support my software (mind).'}
-                "
-              </p>
+          {/* Achievement Protocol */}
+          <div className="evosan-glass-card rounded-2xl p-5 md:p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-xs font-mono font-bold text-muted-foreground uppercase tracking-[0.2em] flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                Achievement Protocol
+              </h3>
+              <span className="text-[11px] font-mono text-muted-foreground">
+                {badges.filter((b: any) => b.unlocked).length} / {badges.length} Unlocked
+              </span>
             </div>
-          )}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {badges.map((badge: any) => (
+                <AchievementBadge
+                  key={badge.id}
+                  title={badge.title}
+                  description={badge.description}
+                  isUnlocked={badge.unlocked}
+                  icon={badge.icon}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* System Manifesto */}
+          <div className="evosan-glass-card rounded-2xl p-5 md:p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-xs font-mono font-bold text-muted-foreground uppercase tracking-[0.2em] flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-cyan-500" />
+                System Manifesto
+              </h3>
+              {isEditable &&
+                (!isEditingManifesto ? (
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingManifesto(true)}
+                    className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/70 transition-colors cursor-pointer"
+                    title="Edit Manifesto"
+                  >
+                    <Edit3 size={15} />
+                  </button>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setIsEditingManifesto(false)}
+                      className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/70 cursor-pointer"
+                      title="Cancel"
+                    >
+                      <X size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSave}
+                      className="evosan-cta-btn px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
+                    >
+                      <Save size={13} /> Save Objective
+                    </button>
+                  </div>
+                ))}
+            </div>
+
+            {isEditingManifesto ? (
+              <textarea
+                value={manifestoContent}
+                onChange={(e) => setManifestoContent(e.target.value)}
+                className="w-full bg-slate-50 dark:bg-black/45 border border-slate-200 dark:border-white/10 rounded-xl p-4 text-foreground font-mono text-sm leading-relaxed outline-none focus:border-emerald-500/50 min-h-[120px]"
+                placeholder="Draft your mission statement..."
+              />
+            ) : (
+              <div className="relative pl-5 border-l-2 border-emerald-500/50">
+                <p className="text-foreground/85 font-mono text-sm md:text-base leading-relaxed italic">
+                  &ldquo;
+                  {manifestoContent ||
+                    'I am building this system to become the most disciplined version of myself, ensuring my physical hardware (body) can support my software (mind).'}
+                  &rdquo;
+                </p>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

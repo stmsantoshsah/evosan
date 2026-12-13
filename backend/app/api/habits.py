@@ -1,7 +1,9 @@
 # backend/app/api/habits.py
 from datetime import date
 
-from fastapi import APIRouter, Query, status
+from bson.errors import InvalidId
+from bson.objectid import ObjectId
+from fastapi import APIRouter, HTTPException, Query, status
 
 from app.db.database import db
 from app.models.habit import Habit, HabitLog
@@ -133,3 +135,22 @@ async def log_habit(log: HabitLog):
         upsert=True,
     )
     return {"message": "Habit updated"}
+
+
+# 4. Delete Habit and its logs
+@router.delete("/{habit_id}")
+async def delete_habit(habit_id: str):
+    try:
+        obj_id = ObjectId(habit_id)
+    except InvalidId as err:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid habit ID format",
+        ) from err
+
+    result = await db.client["evosan_db"]["habits"].delete_one({"_id": obj_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Habit not found")
+
+    await db.client["evosan_db"]["habit_logs"].delete_many({"habit_id": habit_id})
+    return {"message": "Habit deleted"}

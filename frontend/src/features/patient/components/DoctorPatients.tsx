@@ -10,7 +10,7 @@ export default function DoctorPatients() {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   return (
-    <div className="flex bg-black min-h-[calc(100vh-140px)] rounded-2xl border border-zinc-800 overflow-hidden">
+    <div className="flex evosan-glass-card min-h-[calc(100vh-140px)] rounded-2xl overflow-hidden">
       {/* --- SIDEBAR --- */}
       <div className="w-[320px] shrink-0 hidden md:block">
         <PatientList

@@ -6,29 +6,37 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 interface FuelGaugeProps {
   calories: number;
   protein: number;
-  carbs?: number; // Optional as we might only have protein from logs
-  fats?: number; // Optional as we might only have protein from logs
+  carbs?: number;
+  fats?: number;
 }
 
-export const FuelGauge = ({ calories, protein, carbs = 250, fats = 80 }: FuelGaugeProps) => {
-  // Determine macro split based on calories if not fully provided
-  // 1g Protein = 4 cal, 1g Carb = 4 cal, 1g Fat = 9 cal
-  // Use defaults/estimates if only protein is known
-
+export const FuelGauge = ({ calories, protein, carbs = 0, fats = 0 }: FuelGaugeProps) => {
   const proteinCals = protein * 4;
-  // Remainder estimation for visualization if direct data missing
   const unaccounted = Math.max(0, calories - proteinCals);
-  const estimatedCarbs = Math.floor((unaccounted * 0.6) / 4); // Assume 60% of remainder is carbs
-  const estimatedFats = Math.floor((unaccounted * 0.4) / 9); // Assume 40% of remainder is fats
+  const estimatedCarbs = Math.floor((unaccounted * 0.6) / 4);
+  const estimatedFats = Math.floor((unaccounted * 0.4) / 9);
+
+  const safeProtein = Math.max(protein, 1);
+  const safeCarbs = carbs > 0 ? carbs : Math.max(estimatedCarbs, 1);
+  const safeFats = fats > 0 ? fats : Math.max(estimatedFats, 1);
 
   const data = [
-    { name: 'Protein', value: protein, color: '#22c55e' }, // Green
-    { name: 'Carbs', value: carbs > 0 ? carbs : estimatedCarbs, color: '#eab308' }, // Yellow
-    { name: 'Fats', value: fats > 0 ? fats : estimatedFats, color: '#3b82f6' }, // Blue
+    { name: 'Protein (g)', value: safeProtein, color: '#10b981' },
+    { name: 'Carbs (est)', value: safeCarbs, color: '#06b6d4' },
+    { name: 'Fats (est)', value: safeFats, color: '#6366f1' },
   ];
 
   return (
-    <div className="h-full flex flex-col justify-center items-center relative">
+    <section className="evosan-glass-card rounded-2xl p-6 flex flex-col justify-between items-center space-y-4">
+      <div className="w-full flex items-center justify-between pb-3 border-b border-slate-200/80 dark:border-white/[0.06]">
+        <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+          Macro Fuel Split
+        </h3>
+        <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-slate-400 dark:text-zinc-500">
+          Daily Ratio
+        </span>
+      </div>
+
       <div className="w-full h-48 relative">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
@@ -36,8 +44,8 @@ export const FuelGauge = ({ calories, protein, carbs = 250, fats = 80 }: FuelGau
               data={data}
               cx="50%"
               cy="50%"
-              innerRadius={60}
-              outerRadius={80}
+              innerRadius={58}
+              outerRadius={78}
               paddingAngle={5}
               dataKey="value"
               stroke="none"
@@ -50,7 +58,7 @@ export const FuelGauge = ({ calories, protein, carbs = 250, fats = 80 }: FuelGau
               contentStyle={{
                 backgroundColor: 'var(--card)',
                 borderColor: 'var(--border)',
-                borderRadius: '8px',
+                borderRadius: '10px',
                 color: 'var(--foreground)',
               }}
               itemStyle={{ color: 'var(--foreground)', fontSize: '12px', fontFamily: 'monospace' }}
@@ -58,23 +66,24 @@ export const FuelGauge = ({ calories, protein, carbs = 250, fats = 80 }: FuelGau
           </PieChart>
         </ResponsiveContainer>
 
-        {/* Center Text */}
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-          <span className="text-2xl font-bold text-foreground">{calories}</span>
-          <span className="text-[10px] text-muted-foreground font-mono tracking-wider">
+          <span className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-zinc-100">
+            {calories}
+          </span>
+          <span className="text-[10px] text-slate-400 dark:text-zinc-500 font-mono tracking-wider">
             KCAL INPUT
           </span>
         </div>
       </div>
 
-      <div className="flex gap-4 mt-2">
+      <div className="flex flex-wrap justify-center gap-4">
         {data.map((entry) => (
           <div key={entry.name} className="flex items-center gap-1.5">
-            <div className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color }} />
-            <div className="text-xs text-muted-foreground font-mono">{entry.name}</div>
+            <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: entry.color }} />
+            <div className="text-xs text-slate-500 dark:text-zinc-400 font-mono">{entry.name}</div>
           </div>
         ))}
       </div>
-    </div>
+    </section>
   );
 };

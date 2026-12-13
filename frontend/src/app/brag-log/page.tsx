@@ -15,9 +15,12 @@ import {
   Activity,
   ChevronDown,
   ChevronUp,
-  AlertCircle,
+  Info,
+  Search,
+  TrendingUp,
+  FileText,
 } from 'lucide-react';
-import toast, { Toaster } from 'react-hot-toast';
+import toast from 'react-hot-toast';
 
 interface BragEntry {
   id?: string;
@@ -63,6 +66,7 @@ export default function BragLogPage() {
   const [filterCategory, setFilterCategory] = useState<'All' | 'Regular Work' | 'Side Project'>(
     'All'
   );
+  const [searchQuery, setSearchQuery] = useState('');
   const [copiedAppraisal, setCopiedAppraisal] = useState(false);
   const [expandedEntry, setExpandedEntry] = useState<string | null>(null);
 
@@ -274,534 +278,602 @@ export default function BragLogPage() {
 
   // Filtered timeline entries
   const filteredEntries = entries.filter((entry) => {
-    if (filterCategory === 'All') return true;
-    return entry.category === filterCategory;
+    const matchesCategory = filterCategory === 'All' || entry.category === filterCategory;
+    if (!matchesCategory) return false;
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      entry.title.toLowerCase().includes(q) ||
+      entry.project_name.toLowerCase().includes(q) ||
+      entry.description.toLowerCase().includes(q) ||
+      (entry.impact_metrics ?? '').toLowerCase().includes(q)
+    );
   });
 
+  const inputClass =
+    'w-full rounded-xl border border-slate-200 dark:border-white/[0.08] bg-slate-50/80 dark:bg-black/45 px-3.5 py-2.5 text-sm text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-600 focus:border-emerald-500/45 focus:outline-none focus:ring-2 focus:ring-emerald-500/15 transition-all';
+
+  const labelClass =
+    'block text-[10px] font-mono font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-zinc-400';
+
   return (
-    <main className="min-h-screen pl-0 md:pl-64 bg-background transition-colors duration-300">
-      <Toaster position="top-right" />
-      <div className="max-w-7xl mx-auto p-4 md:p-8 space-y-6 pt-16 md:pt-8">
-        {/* Header Bar */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border/40 pb-5">
-          <div>
-            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-foreground flex items-center gap-2">
-              <Award className="text-primary w-8 h-8" />
-              Brag Log & Appraisal Planner
-            </h1>
-            <p className="text-xs md:text-sm text-muted-foreground mt-1">
-              Document your weekly impact, isolate freelancing, and compile executive-ready
-              performance reviews.
+    <div className="w-full max-w-[1600px] mx-auto space-y-6 pb-10">
+      {/* Header Banner + Career Telemetry HUD */}
+      <header className="evosan-glass-card rounded-2xl p-6 md:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="space-y-2 max-w-2xl">
+          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-[10px] font-mono uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-300">
+            <Award size={12} />
+            Career Impact Ledger
+          </div>
+          <h1 className="font-serif text-3xl md:text-4xl font-semibold tracking-tight text-slate-900 dark:text-zinc-100">
+            Brag Log &amp; Appraisal Planner
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-zinc-400 leading-relaxed">
+            Capture weekly engineering wins, separate regular work from side projects, and synthesize
+            structured executive performance reviews.
+          </p>
+        </div>
+
+        {/* Executive KPI Trio */}
+        <div className="grid grid-cols-3 gap-3 shrink-0">
+          <div className="rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/80 dark:bg-white/[0.025] px-4 py-3 min-w-[100px] flex flex-col justify-between">
+            <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-slate-500 dark:text-zinc-500">
+              Total Logs
+            </span>
+            <span className="mt-1 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-zinc-100">
+              {totalCount}
+            </span>
+          </div>
+
+          <div className="rounded-xl border border-cyan-500/20 bg-cyan-500/[0.06] dark:bg-cyan-500/[0.08] px-4 py-3 min-w-[100px] flex flex-col justify-between">
+            <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-cyan-700 dark:text-cyan-300/80">
+              Company
+            </span>
+            <span className="mt-1 text-2xl font-bold font-mono tabular-nums text-cyan-700 dark:text-cyan-300">
+              {regularCount}
+            </span>
+          </div>
+
+          <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.06] dark:bg-emerald-500/[0.08] px-4 py-3 min-w-[100px] flex flex-col justify-between">
+            <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-300/80">
+              Side Gigs
+            </span>
+            <span className="mt-1 text-2xl font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-300">
+              {sideCount}
+            </span>
+          </div>
+        </div>
+      </header>
+
+      {/* Primary Split Workspace */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
+        {/* LEFT COLUMN: Achievement Capture & Git Extractor */}
+        <section className="xl:col-span-5 evosan-glass-card rounded-2xl overflow-hidden flex flex-col">
+          {/* Mode Switcher Header */}
+          <div className="p-2 border-b border-slate-200/80 dark:border-white/[0.06] bg-slate-50/70 dark:bg-white/[0.02]">
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-200/60 dark:bg-black/40">
+              <button
+                type="button"
+                onClick={() => setActiveTab('manual')}
+                className={`py-2.5 px-3 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-2 ${
+                  activeTab === 'manual'
+                    ? 'bg-white dark:bg-[#14171c] text-slate-900 dark:text-zinc-100 shadow-sm border border-slate-200/80 dark:border-white/[0.08]'
+                    : 'text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'
+                }`}
+              >
+                <Plus size={14} className={activeTab === 'manual' ? 'text-emerald-500' : ''} />
+                Add Achievement
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('git')}
+                className={`py-2.5 px-3 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-2 ${
+                  activeTab === 'git'
+                    ? 'bg-white dark:bg-[#14171c] text-slate-900 dark:text-zinc-100 shadow-sm border border-slate-200/80 dark:border-white/[0.08]'
+                    : 'text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'
+                }`}
+              >
+                <Terminal size={14} className={activeTab === 'git' ? 'text-cyan-500' : ''} />
+                AI Git Extractor
+              </button>
+            </div>
+          </div>
+
+          <div className="p-6 flex-1 flex flex-col">
+            {activeTab === 'manual' && (
+              <form onSubmit={handleManualSubmit} className="space-y-4 flex-1 flex flex-col">
+                <div className="space-y-1.5">
+                  <label className={labelClass}>Achievement Title</label>
+                  <input
+                    type="text"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="e.g., Optimized GraphQL resolver nesting latency"
+                    className={inputClass}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div className="space-y-1.5">
+                    <label className={labelClass}>Project Name</label>
+                    <input
+                      type="text"
+                      value={projectName}
+                      onChange={(e) => setProjectName(e.target.value)}
+                      placeholder="e.g., Evosan Core"
+                      className={inputClass}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className={labelClass}>Category</label>
+                    <select
+                      value={category}
+                      onChange={(e) =>
+                        setCategory(e.target.value as 'Regular Work' | 'Side Project')
+                      }
+                      className={inputClass}
+                    >
+                      <option value="Regular Work">Regular Work</option>
+                      <option value="Side Project">Side Project</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div className="space-y-1.5">
+                    <label className={labelClass}>Date Completed</label>
+                    <input
+                      type="date"
+                      value={date}
+                      onChange={(e) => setDate(e.target.value)}
+                      className={inputClass}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className={labelClass}>Impact Metrics (Optional)</label>
+                    <input
+                      type="text"
+                      value={impactMetrics}
+                      onChange={(e) => setImpactMetrics(e.target.value)}
+                      placeholder="e.g., -43% p95 latency"
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 flex-1 flex flex-col">
+                  <label className={labelClass}>Detailed Description</label>
+                  <textarea
+                    rows={4}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Detail technical scope, architecture choices, tools used, and measurable ownership..."
+                    className={`${inputClass} resize-none flex-1 min-h-[112px]`}
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="evosan-cta-btn w-full rounded-xl py-3 text-xs font-semibold tracking-wide flex items-center justify-center gap-2 mt-1 cursor-pointer"
+                >
+                  <Plus size={15} />
+                  Log Achievement
+                </button>
+              </form>
+            )}
+
+            {activeTab === 'git' && (
+              <div className="space-y-4 flex-1 flex flex-col">
+                <div className="rounded-xl border border-cyan-500/20 bg-cyan-500/[0.06] dark:bg-cyan-500/[0.08] p-3.5 flex gap-3 text-cyan-800 dark:text-cyan-200">
+                  <Info className="w-4 h-4 shrink-0 mt-0.5 text-cyan-600 dark:text-cyan-400" />
+                  <p className="text-xs leading-relaxed">
+                    <span className="font-semibold">Git Commit Parsing:</span> Paste output of{' '}
+                    <code className="px-1.5 py-0.5 rounded bg-cyan-500/15 font-mono text-[11px]">
+                      git log -n 10 --oneline
+                    </code>{' '}
+                    or commit diffs below. AI groups related commits into structured achievement
+                    drafts.
+                  </p>
+                </div>
+
+                <div className="space-y-1.5 flex-1 flex flex-col">
+                  <label className={labelClass}>Raw Git Logs</label>
+                  <textarea
+                    rows={7}
+                    value={gitLogInput}
+                    onChange={(e) => setGitLogInput(e.target.value)}
+                    placeholder={`commit 4fd3c22b9a7c\nfeat: optimize db indexing and add compound key on habit logs\n\ncommit 1cb83d8e907a\nfix: resolution timing bug for dashboard reload`}
+                    className={`${inputClass} font-mono text-xs resize-none flex-1 min-h-[160px]`}
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleParseGitLogs}
+                  disabled={isParsingGit || !gitLogInput.trim()}
+                  className="evosan-cta-btn w-full rounded-xl py-3 text-xs font-semibold tracking-wide flex items-center justify-center gap-2 disabled:opacity-45 disabled:pointer-events-none cursor-pointer"
+                >
+                  <Sparkles size={15} className={isParsingGit ? 'animate-spin' : ''} />
+                  {isParsingGit ? 'Extracting Achievements...' : 'Extract Achievements'}
+                </button>
+
+                {extractedEntries.length > 0 && (
+                  <div className="pt-4 border-t border-slate-200/80 dark:border-white/[0.08] space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-[11px] font-mono font-semibold uppercase tracking-[0.16em] text-slate-700 dark:text-zinc-200">
+                        Extracted Drafts ({extractedEntries.length})
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => setExtractedEntries([])}
+                        className="text-[11px] font-medium text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                      >
+                        Clear Previews
+                      </button>
+                    </div>
+
+                    <div className="space-y-2.5 max-h-[280px] overflow-y-auto pr-1 custom-scrollbar">
+                      {extractedEntries.map((draft, idx) => (
+                        <div
+                          key={idx}
+                          className="rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/80 dark:bg-white/[0.03] p-3.5 space-y-2"
+                        >
+                          <div className="flex justify-between items-start gap-3">
+                            <div>
+                              <span className="inline-block text-[10px] font-mono font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                                {draft.category}
+                              </span>
+                              <h4 className="text-xs font-semibold text-slate-900 dark:text-zinc-100 mt-1.5">
+                                {draft.title}
+                              </h4>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleSaveExtracted(draft, idx)}
+                              className="shrink-0 rounded-lg border border-emerald-500/30 bg-emerald-500/15 hover:bg-emerald-500/25 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 transition-colors cursor-pointer"
+                              title="Approve and save to log"
+                            >
+                              Save
+                            </button>
+                          </div>
+                          <p className="text-xs text-slate-600 dark:text-zinc-400 leading-relaxed">
+                            {draft.description}
+                          </p>
+                          <div className="flex flex-wrap items-center gap-3 text-[10px] font-mono text-slate-500 dark:text-zinc-400 pt-1.5 border-t border-slate-200/60 dark:border-white/[0.06]">
+                            <span>
+                              Project: <strong className="text-slate-700 dark:text-zinc-200">{draft.project_name}</strong>
+                            </span>
+                            {draft.impact_metrics && (
+                              <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                                Impact: {draft.impact_metrics}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* RIGHT COLUMN: AI Appraisal Compiler */}
+        <section className="xl:col-span-7 evosan-glass-card rounded-2xl p-6 flex flex-col gap-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-200/80 dark:border-white/[0.06]">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 flex items-center gap-2">
+                <Sparkles className="text-emerald-500 w-4 h-4" />
+                AI Appraisal Compiler
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                Synthesize verified achievements into an executive-ready review document.
+              </p>
+            </div>
+            <span className="self-start sm:self-center text-[10px] font-mono uppercase tracking-[0.16em] px-2.5 py-1 rounded-full border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-white/[0.03] text-slate-500 dark:text-zinc-400">
+              Markdown Ready
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div className="space-y-1.5">
+              <label className={labelClass}>Start Date</label>
+              <input
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className={inputClass}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className={labelClass}>End Date</label>
+              <input
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                className={inputClass}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className={labelClass}>Scope Filter</label>
+              <select
+                value={appraisalCategory}
+                onChange={(e) =>
+                  setAppraisalCategory(
+                    e.target.value as 'Regular Work' | 'Side Project' | 'All'
+                  )
+                }
+                className={inputClass}
+              >
+                <option value="Regular Work">Company Only</option>
+                <option value="Side Project">Side Projects Only</option>
+                <option value="All">Combine All</option>
+              </select>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleSynthesizeAppraisal}
+            disabled={isSynthesizing}
+            className="w-full rounded-xl py-3 px-4 text-xs font-semibold tracking-wide flex items-center justify-center gap-2 border border-emerald-500/30 bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm shadow-emerald-600/15 transition-all disabled:opacity-45 disabled:pointer-events-none cursor-pointer"
+          >
+            <Sparkles size={15} className={isSynthesizing ? 'animate-spin' : ''} />
+            {isSynthesizing
+              ? 'Compiling Performance Dossier...'
+              : 'Compile Appraisal Review'}
+          </button>
+
+          {/* Synthesized Dossier or Executive Empty State */}
+          {synthesizedText ? (
+            <div className="pt-4 border-t border-slate-200/80 dark:border-white/[0.06] space-y-3 flex-1 flex flex-col">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-mono font-semibold uppercase tracking-[0.16em] text-slate-700 dark:text-zinc-200 flex items-center gap-1.5">
+                  <FileText size={13} className="text-emerald-500" />
+                  Generated Review Summary
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleCopyClipboard}
+                    className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-white/[0.04] hover:bg-slate-100 dark:hover:bg-white/[0.08] px-3 py-1.5 text-[11px] font-medium text-slate-700 dark:text-zinc-200 flex items-center gap-1.5 transition-colors cursor-pointer"
+                    title="Copy markdown text to clipboard"
+                  >
+                    {copiedAppraisal ? (
+                      <Check size={12} className="text-emerald-500" />
+                    ) : (
+                      <Copy size={12} />
+                    )}
+                    {copiedAppraisal ? 'Copied' : 'Copy'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDownloadMD}
+                    className="rounded-lg border border-cyan-500/25 bg-cyan-500/10 hover:bg-cyan-500/20 px-3 py-1.5 text-[11px] font-semibold text-cyan-700 dark:text-cyan-300 flex items-center gap-1.5 transition-colors cursor-pointer"
+                    title="Download as markdown file"
+                  >
+                    <Download size={12} />
+                    Download .md
+                  </button>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/80 dark:bg-black/45 p-5 flex-1 min-h-[260px] max-h-[420px] overflow-y-auto text-sm leading-relaxed text-slate-800 dark:text-zinc-200 custom-scrollbar select-text">
+                <div className="whitespace-pre-line">{synthesizedText}</div>
+              </div>
+            </div>
+          ) : (
+            <div className="flex-1 min-h-[240px] rounded-xl border border-dashed border-slate-200 dark:border-white/[0.1] bg-slate-50/50 dark:bg-white/[0.015] p-6 flex flex-col items-center justify-center text-center gap-3">
+              <div className="w-10 h-10 rounded-xl border border-emerald-500/20 bg-emerald-500/10 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+                <FileText size={18} />
+              </div>
+              <div className="space-y-1 max-w-md">
+                <p className="text-sm font-medium text-slate-800 dark:text-zinc-200">
+                  Executive Dossier Preview
+                </p>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 leading-relaxed">
+                  Select a reporting window ({startDate} to {endDate}) and click{' '}
+                  <span className="font-medium text-slate-700 dark:text-zinc-300">
+                    Compile Appraisal Review
+                  </span>{' '}
+                  to generate quantified highlights ready for Markdown export.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                <span className="text-[10px] font-mono uppercase tracking-wider px-2.5 py-1 rounded-md border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-white/[0.03] text-slate-500 dark:text-zinc-400">
+                  Scope: {appraisalCategory === 'Regular Work' ? 'Company Only' : appraisalCategory === 'Side Project' ? 'Side Projects' : 'All Logs'}
+                </span>
+                <span className="text-[10px] font-mono uppercase tracking-wider px-2.5 py-1 rounded-md border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-white/[0.03] text-slate-500 dark:text-zinc-400">
+                  Eligible Entries: {appraisalCategory === 'All' ? totalCount : appraisalCategory === 'Regular Work' ? regularCount : sideCount}
+                </span>
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* BOTTOM SECTION: Full-Width Impact Timeline & Log History */}
+      <section className="evosan-glass-card rounded-2xl p-6 space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-white/[0.06]">
+          <div className="space-y-0.5">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100 flex items-center gap-2">
+              <Briefcase size={16} className="text-cyan-500" />
+              Impact Timeline &amp; Log History
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-zinc-400">
+              Chronological archive of shipped engineering outcomes, metrics, and milestone notes.
             </p>
           </div>
 
-          {/* Quick HUD Metrics */}
-          <div className="grid grid-cols-3 gap-3 md:w-auto">
-            <div className="btn-plush-base btn-plush-beige px-4 py-2 text-center flex flex-col justify-center min-w-[85px] border border-border/20 cursor-default">
-              <span className="text-base md:text-lg font-bold text-foreground">{totalCount}</span>
-              <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-mono">
-                Total Logs
-              </span>
-            </div>
-            <div className="btn-plush-base btn-plush-blue px-4 py-2 text-center flex flex-col justify-center min-w-[85px] border border-sky-400/10 cursor-default">
-              <span className="text-base md:text-lg font-bold text-sky-800 dark:text-sky-200">
-                {regularCount}
-              </span>
-              <span className="text-[9px] uppercase tracking-wider text-sky-600/80 dark:text-sky-300/80 font-mono">
-                Company
-              </span>
-            </div>
-            <div className="btn-plush-base btn-plush-beige px-4 py-2 text-center flex flex-col justify-center min-w-[85px] border border-border/20 cursor-default">
-              <span className="text-base md:text-lg font-bold text-emerald-600 dark:text-emerald-400">
-                {sideCount}
-              </span>
-              <span className="text-[9px] uppercase tracking-wider text-emerald-600/80 dark:text-emerald-400/80 font-mono">
-                Side Gigs
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Outer Split Columns */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* LEFT COLUMN: LOGGING FORMS (12 cols on mobile, 5 cols on lg) */}
-          <div className="lg:col-span-5 space-y-6">
-            {/* Skeuomorphic Tab Cards */}
-            <div className="bg-card border border-border/40 rounded-2xl overflow-hidden shadow-md">
-              <div className="flex border-b border-border/40 bg-muted/20">
-                <button
-                  onClick={() => setActiveTab('manual')}
-                  className={`flex-1 py-3.5 text-xs md:text-sm font-bold transition-all flex items-center justify-center gap-1.5 ${
-                    activeTab === 'manual'
-                      ? 'bg-card border-b-2 border-primary text-foreground'
-                      : 'text-muted-foreground hover:bg-muted/50'
-                  }`}
-                >
-                  <Plus size={15} />
-                  Add Achievement
-                </button>
-                <button
-                  onClick={() => setActiveTab('git')}
-                  className={`flex-1 py-3.5 text-xs md:text-sm font-bold transition-all flex items-center justify-center gap-1.5 ${
-                    activeTab === 'git'
-                      ? 'bg-card border-b-2 border-primary text-foreground'
-                      : 'text-muted-foreground hover:bg-muted/50'
-                  }`}
-                >
-                  <Terminal size={15} />
-                  AI Git Extractor
-                </button>
-              </div>
-
-              <div className="p-5">
-                {/* MANUAL LOGGING FORM */}
-                {activeTab === 'manual' && (
-                  <form onSubmit={handleManualSubmit} className="space-y-4 font-sans">
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-muted-foreground font-mono">
-                        ACHIEVEMENT TITLE
-                      </label>
-                      <input
-                        type="text"
-                        value={title}
-                        onChange={(e) => setTitle(e.target.value)}
-                        placeholder="e.g., Optimized GraphQL resolver nesting latency"
-                        className="w-full bg-input border border-border/40 focus:border-primary/50 outline-none rounded-xl px-4 py-2.5 text-xs md:text-sm text-foreground transition-all"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="space-y-1.5">
-                        <label className="text-xs font-bold text-muted-foreground font-mono">
-                          PROJECT NAME
-                        </label>
-                        <input
-                          type="text"
-                          value={projectName}
-                          onChange={(e) => setProjectName(e.target.value)}
-                          placeholder="e.g., Evosan, Go Brilliant CRM"
-                          className="w-full bg-input border border-border/40 focus:border-primary/50 outline-none rounded-xl px-4 py-2.5 text-xs md:text-sm text-foreground transition-all"
-                        />
-                      </div>
-                      <div className="space-y-1.5">
-                        <label className="text-xs font-bold text-muted-foreground font-mono">
-                          CATEGORY
-                        </label>
-                        <select
-                          value={category}
-                          onChange={(e) => setCategory(e.target.value as any)}
-                          className="w-full bg-input border border-border/40 focus:border-primary/50 outline-none rounded-xl px-3 py-2.5 text-xs md:text-sm text-foreground transition-all"
-                        >
-                          <option value="Regular Work">💼 Regular Work</option>
-                          <option value="Side Project">🚀 Side Project</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-3">
-                      <div className="space-y-1.5">
-                        <label className="text-xs font-bold text-muted-foreground font-mono">
-                          DATE COMPLETED
-                        </label>
-                        <div className="relative">
-                          <input
-                            type="date"
-                            value={date}
-                            onChange={(e) => setDate(e.target.value)}
-                            className="w-full bg-input border border-border/40 focus:border-primary/50 outline-none rounded-xl px-4 py-2.5 text-xs md:text-sm text-foreground transition-all"
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-muted-foreground font-mono">
-                        IMPACT METRICS (OPTIONAL)
-                      </label>
-                      <input
-                        type="text"
-                        value={impactMetrics}
-                        onChange={(e) => setImpactMetrics(e.target.value)}
-                        placeholder="e.g., Reduced latency by 43%, Saved 4 hours weekly"
-                        className="w-full bg-input border border-border/40 focus:border-primary/50 outline-none rounded-xl px-4 py-2.5 text-xs md:text-sm text-foreground transition-all"
-                      />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-muted-foreground font-mono">
-                        DETAILED DESCRIPTION
-                      </label>
-                      <textarea
-                        rows={4}
-                        value={description}
-                        onChange={(e) => setDescription(e.target.value)}
-                        placeholder="Detail the technical complexity, what tools were used, and why this represents key engineering ownership."
-                        className="w-full bg-input border border-border/40 focus:border-primary/50 outline-none rounded-xl p-4 text-xs md:text-sm text-foreground transition-all resize-none"
-                      />
-                    </div>
-
-                    <button
-                      type="submit"
-                      className="btn-gel btn-gel-blue w-full py-3.5 text-xs md:text-sm font-bold flex items-center justify-center gap-2 mt-2"
-                    >
-                      <Plus size={16} />
-                      Log Achievement
-                    </button>
-                  </form>
-                )}
-
-                {/* AI GIT LOG EXTRACTOR */}
-                {activeTab === 'git' && (
-                  <div className="space-y-4 font-sans">
-                    <div className="bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 p-3 rounded-xl flex gap-2">
-                      <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
-                      <div className="text-[11px] leading-relaxed">
-                        <strong>Git Commit Parsing</strong>: Paste output of{' '}
-                        <code>git log -n 5 --oneline</code> or full commit hashes below. AI will
-                        isolate the features, write descriptions, and prepare preview draft cards.
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-muted-foreground font-mono">
-                        PASTE RAW GIT LOGS
-                      </label>
-                      <textarea
-                        rows={6}
-                        value={gitLogInput}
-                        onChange={(e) => setGitLogInput(e.target.value)}
-                        placeholder={`commit 4fd3c22b9a7c\nfeat: optimize db indexing and add compound key on habit logs\n\ncommit 1cb83d8e907a\nfix: resolution timing bug for dashboard reload`}
-                        className="w-full bg-input border border-border/40 focus:border-primary/50 outline-none rounded-xl p-4 text-xs md:text-sm font-mono text-foreground transition-all resize-none"
-                      />
-                    </div>
-
-                    <button
-                      onClick={handleParseGitLogs}
-                      disabled={isParsingGit || !gitLogInput.trim()}
-                      className="btn-gel btn-gel-blue w-full py-3.5 text-xs md:text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-40"
-                    >
-                      <Sparkles size={16} className={isParsingGit ? 'animate-spin' : ''} />
-                      {isParsingGit ? 'AI Extracting...' : 'Extract Achievements'}
-                    </button>
-
-                    {/* Previews Grid */}
-                    {extractedEntries.length > 0 && (
-                      <div className="pt-4 border-t border-border/40 space-y-4">
-                        <div className="flex items-center justify-between">
-                          <h3 className="text-xs font-bold text-foreground font-mono uppercase">
-                            Extracted Drafts ({extractedEntries.length})
-                          </h3>
-                          <button
-                            onClick={() => setExtractedEntries([])}
-                            className="text-[10px] text-rose-500 hover:underline font-bold"
-                          >
-                            Clear Previews
-                          </button>
-                        </div>
-
-                        <div className="space-y-3 max-h-[300px] overflow-y-auto pr-1">
-                          {extractedEntries.map((draft, idx) => (
-                            <div
-                              key={idx}
-                              className="bg-muted/40 border border-border/30 rounded-xl p-3.5 space-y-2 text-left relative group"
-                            >
-                              <div className="flex justify-between items-start gap-3">
-                                <div>
-                                  <span className="text-[9px] bg-primary/10 text-primary border border-primary/20 px-1.5 py-0.5 rounded font-mono font-bold uppercase">
-                                    {draft.category}
-                                  </span>
-                                  <h4 className="text-xs font-bold text-foreground mt-1.5">
-                                    {draft.title}
-                                  </h4>
-                                </div>
-                                <button
-                                  onClick={() => handleSaveExtracted(draft, idx)}
-                                  className="btn-plush-base btn-plush-blue p-1.5 rounded-lg border border-sky-400/20 text-[10px] font-bold"
-                                  title="Approve and save to log"
-                                >
-                                  Save
-                                </button>
-                              </div>
-                              <p className="text-[10px] text-muted-foreground leading-normal">
-                                {draft.description}
-                              </p>
-                              <div className="flex items-center gap-4 text-[9px] font-mono text-muted-foreground pt-1 border-t border-border/10">
-                                <span>
-                                  Proj: <strong>{draft.project_name}</strong>
-                                </span>
-                                {draft.impact_metrics && (
-                                  <span className="text-emerald-500 font-bold">
-                                    Metrics: {draft.impact_metrics}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* RIGHT COLUMN: APPRAISAL PLANNER & SYNTHESIZER (7 cols on lg) */}
-          <div className="lg:col-span-7 space-y-6">
-            {/* Synthesizer Control HUD */}
-            <div className="bg-card border border-border/40 rounded-2xl p-5 shadow-md space-y-4">
-              <h2 className="text-sm font-extrabold tracking-tight text-foreground flex items-center gap-1.5 uppercase font-mono">
-                <Sparkles className="text-primary w-4.5 h-4.5" />
-                AI Appraisal Compiler
-              </h2>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 font-sans">
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-muted-foreground font-mono">
-                    START DATE
-                  </label>
-                  <input
-                    type="date"
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full bg-input border border-border/40 focus:border-primary/50 outline-none rounded-xl px-3 py-2 text-xs text-foreground transition-all"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-muted-foreground font-mono">
-                    END DATE
-                  </label>
-                  <input
-                    type="date"
-                    value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
-                    className="w-full bg-input border border-border/40 focus:border-primary/50 outline-none rounded-xl px-3 py-2 text-xs text-foreground transition-all"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-muted-foreground font-mono">
-                    SCOPE FILTER
-                  </label>
-                  <select
-                    value={appraisalCategory}
-                    onChange={(e) => setAppraisalCategory(e.target.value as any)}
-                    className="w-full bg-input border border-border/40 focus:border-primary/50 outline-none rounded-xl px-2 py-2 text-xs text-foreground transition-all"
-                  >
-                    <option value="Regular Work">💼 Company Only</option>
-                    <option value="Side Project">🚀 Side Projects Only</option>
-                    <option value="All">🌐 Combine All</option>
-                  </select>
-                </div>
-              </div>
-
-              <button
-                onClick={handleSynthesizeAppraisal}
-                disabled={isSynthesizing}
-                className="btn-gel btn-gel-green w-full py-4 text-xs md:text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-40"
-              >
-                <Sparkles size={16} className={isSynthesizing ? 'animate-spin' : ''} />
-                {isSynthesizing
-                  ? 'AI Compiling Performance Portfolios...'
-                  : 'Compile Appraisal Review'}
-              </button>
-
-              {/* Synthesized Output Display */}
-              {synthesizedText && (
-                <div className="pt-4 border-t border-border/40 space-y-3 text-left">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-foreground font-mono uppercase tracking-wider">
-                      Generated Review Summary
-                    </span>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={handleCopyClipboard}
-                        className="btn-plush-base btn-plush-beige px-3 py-1.5 text-[10px] font-bold flex items-center gap-1 border border-border/35"
-                        title="Copy markdown text to clipboard"
-                      >
-                        {copiedAppraisal ? (
-                          <Check size={11} className="text-emerald-500" />
-                        ) : (
-                          <Copy size={11} />
-                        )}
-                        {copiedAppraisal ? 'Copied' : 'Copy'}
-                      </button>
-                      <button
-                        onClick={handleDownloadMD}
-                        className="btn-plush-base btn-plush-blue px-3 py-1.5 text-[10px] font-bold flex items-center gap-1 border border-sky-400/20"
-                        title="Download as markdown file"
-                      >
-                        <Download size={11} />
-                        Download .md
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="bg-input border border-border/30 rounded-xl p-4 md:p-6 max-h-[450px] overflow-y-auto font-sans leading-relaxed text-xs md:text-sm text-foreground custom-scrollbar select-text">
-                    <div className="space-y-4 whitespace-pre-line font-sans">{synthesizedText}</div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* BOTTOM SECTION: TIMELINE OF LOGGED ACHIEVEMENTS (Full Width) */}
-        <div className="bg-card border border-border/40 rounded-2xl p-5 shadow-md text-left">
-          {/* Header & Filter Controls */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-border/30 pb-4 mb-4">
-            <div>
-              <h2 className="text-sm font-extrabold tracking-tight text-foreground uppercase font-mono flex items-center gap-1.5">
-                <Briefcase size={16} className="text-primary" />
-                Impact Timeline & Log History
-              </h2>
-              <p className="text-[11px] text-muted-foreground">
-                Your historical record of shipped tasks, database changes, and side milestones.
-              </p>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            {/* Search Input */}
+            <div className="relative">
+              <Search
+                size={14}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-zinc-500 pointer-events-none"
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search title, project, metric..."
+                className="w-full sm:w-64 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-slate-50/80 dark:bg-black/45 pl-9 pr-3 py-1.5 text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-600 focus:border-emerald-500/45 focus:outline-none transition-all"
+              />
             </div>
 
-            {/* Filter pills */}
-            <div className="flex flex-wrap gap-1.5">
-              {(['All', 'Regular Work', 'Side Project'] as const).map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => setFilterCategory(cat)}
-                  className={`btn-plush-base px-3 py-1 text-[10px] font-bold border transition-all ${
-                    filterCategory === cat
-                      ? 'btn-plush-blue border-sky-400/20 text-sky-900 dark:text-sky-100 shadow-sm'
-                      : 'btn-plush-beige border-border/30 text-muted-foreground'
-                  }`}
-                >
-                  {cat === 'All'
-                    ? '🌐 All'
-                    : cat === 'Regular Work'
-                      ? '💼 Company'
-                      : '🚀 Side Gigs'}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Timeline Feed */}
-          {filteredEntries.length === 0 ? (
-            <div className="text-center py-12 border border-dashed border-border/40 rounded-xl bg-muted/10">
-              <Activity className="w-10 h-10 text-muted-foreground/30 mx-auto mb-2 animate-pulse" />
-              <p className="text-xs md:text-sm text-muted-foreground font-sans">
-                No achievements found in this filter.
-              </p>
-              <p className="text-[10px] text-muted-foreground/80 mt-1 font-mono">
-                Start adding manually or paste git logs above.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-4 max-h-[600px] overflow-y-auto pr-1 custom-scrollbar">
-              {filteredEntries.map((entry) => {
-                const isExpanded = expandedEntry === entry.id;
-                const formattedDate = entry.date
-                  ? new Date(entry.date).toLocaleDateString(undefined, {
-                      year: 'numeric',
-                      month: 'short',
-                      day: 'numeric',
-                    })
-                  : 'No Date';
-
+            {/* Segmented Filter Pills */}
+            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.06]">
+              {(['All', 'Regular Work', 'Side Project'] as const).map((cat) => {
+                const count =
+                  cat === 'All' ? totalCount : cat === 'Regular Work' ? regularCount : sideCount;
+                const active = filterCategory === cat;
                 return (
-                  <div
-                    key={entry.id}
-                    className="border border-border/40 rounded-xl bg-card hover:bg-muted/10 transition-all shadow-sm font-sans"
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setFilterCategory(cat)}
+                    className={`px-3 py-1.5 rounded-lg text-[11px] font-medium transition-all flex items-center gap-1.5 cursor-pointer ${
+                      active
+                        ? 'bg-white dark:bg-[#14171c] text-slate-900 dark:text-zinc-100 shadow-sm border border-slate-200/80 dark:border-white/[0.08]'
+                        : 'text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'
+                    }`}
                   >
-                    {/* Collapsed Header Summary */}
-                    <div
-                      onClick={() => setExpandedEntry(isExpanded ? null : entry.id || null)}
-                      className="p-4 flex items-center justify-between gap-4 cursor-pointer select-none"
-                    >
-                      <div className="flex-1 min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className={`text-[9px] font-bold font-mono px-2 py-0.5 rounded border ${
-                              entry.category === 'Regular Work'
-                                ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20'
-                                : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
-                            }`}
-                          >
-                            {entry.category === 'Regular Work' ? '💼 Company' : '🚀 Side Gig'}
-                          </span>
-                          <span className="text-[10px] font-bold text-muted-foreground font-mono bg-muted/40 border border-border/30 px-2 py-0.5 rounded">
-                            {entry.project_name}
-                          </span>
-                          <span className="text-[10px] font-mono text-muted-foreground flex items-center gap-1 ml-auto md:ml-0">
-                            <Calendar size={11} />
-                            {formattedDate}
-                          </span>
-                        </div>
-                        <h3 className="text-xs md:text-sm font-bold text-foreground mt-2 truncate">
-                          {entry.title}
-                        </h3>
-
-                        {/* Short snippet of description */}
-                        {!isExpanded && (
-                          <p className="text-[11px] text-muted-foreground mt-1.5 truncate">
-                            {entry.description}
-                          </p>
-                        )}
-
-                        {entry.impact_metrics && !isExpanded && (
-                          <div className="flex items-center gap-1.5 mt-2">
-                            <span className="text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/15 rounded px-2 py-0.5">
-                              📈 {entry.impact_metrics}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-3">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (entry.id) handleDeleteEntry(entry.id);
-                          }}
-                          className="p-2 hover:bg-rose-500/15 hover:text-rose-500 rounded-lg text-muted-foreground transition-all"
-                          title="Delete entry"
-                        >
-                          <Trash2 size={13} />
-                        </button>
-                        <div className="text-muted-foreground">
-                          {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Expanded Details Panel */}
-                    {isExpanded && (
-                      <div className="px-4 pb-4 pt-2 border-t border-border/10 bg-muted/5 font-sans space-y-3">
-                        <div className="space-y-1">
-                          <span className="text-[10px] font-bold text-muted-foreground font-mono uppercase tracking-wider">
-                            Detailed Scope & Tasks:
-                          </span>
-                          <p className="text-xs md:text-sm text-foreground/90 leading-relaxed font-sans">
-                            {entry.description}
-                          </p>
-                        </div>
-                        {entry.impact_metrics && (
-                          <div className="space-y-1.5">
-                            <span className="text-[10px] font-bold text-muted-foreground font-mono uppercase tracking-wider">
-                              Quantifiable Business Impact:
-                            </span>
-                            <div className="flex">
-                              <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1 rounded-lg">
-                                📈 {entry.impact_metrics}
-                              </span>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
+                    <span>
+                      {cat === 'All' ? 'All' : cat === 'Regular Work' ? 'Company' : 'Side Gigs'}
+                    </span>
+                    <span className="font-mono text-[10px] opacity-65">{count}</span>
+                  </button>
                 );
               })}
             </div>
-          )}
+          </div>
         </div>
-      </div>
-    </main>
+
+        {/* Timeline Feed */}
+        {filteredEntries.length === 0 ? (
+          <div className="text-center py-14 border border-dashed border-slate-200 dark:border-white/[0.08] rounded-xl bg-slate-50/40 dark:bg-white/[0.015]">
+            <Activity className="w-8 h-8 text-slate-300 dark:text-zinc-600 mx-auto mb-2.5" />
+            <p className="text-sm font-medium text-slate-700 dark:text-zinc-300">
+              No achievements match your current filter
+            </p>
+            <p className="text-xs text-slate-500 dark:text-zinc-500 mt-1">
+              Log an entry manually or extract accomplishments from recent git commits above.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-3 max-h-[600px] overflow-y-auto pr-1 custom-scrollbar">
+            {filteredEntries.map((entry) => {
+              const isExpanded = expandedEntry === entry.id;
+              const isRegular = entry.category === 'Regular Work';
+              const formattedDate = entry.date
+                ? new Date(entry.date).toLocaleDateString(undefined, {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric',
+                  })
+                : 'No Date';
+
+              return (
+                <div
+                  key={entry.id}
+                  className="rounded-xl border border-slate-200/80 dark:border-white/[0.07] bg-white/70 dark:bg-white/[0.02] hover:border-slate-300 dark:hover:border-white/[0.14] transition-all overflow-hidden"
+                >
+                  {/* Summary Header */}
+                  <div
+                    onClick={() => setExpandedEntry(isExpanded ? null : entry.id || null)}
+                    className="p-4 flex items-start sm:items-center justify-between gap-4 cursor-pointer select-none"
+                  >
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`text-[10px] font-mono font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md border ${
+                            isRegular
+                              ? 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border-cyan-500/20'
+                              : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20'
+                          }`}
+                        >
+                          {isRegular ? 'Company' : 'Side Gig'}
+                        </span>
+                        <span className="text-[11px] font-mono font-medium text-slate-600 dark:text-zinc-300 bg-slate-100 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.07] px-2 py-0.5 rounded-md">
+                          {entry.project_name}
+                        </span>
+                        <span className="text-[11px] font-mono text-slate-400 dark:text-zinc-500 flex items-center gap-1">
+                          <Calendar size={11} />
+                          {formattedDate}
+                        </span>
+                      </div>
+
+                      <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 mt-2 truncate">
+                        {entry.title}
+                      </h3>
+
+                      {!isExpanded && (
+                        <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1 truncate">
+                          {entry.description}
+                        </p>
+                      )}
+
+                      {entry.impact_metrics && !isExpanded && (
+                        <div className="flex items-center gap-1.5 mt-2.5">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 rounded-md px-2 py-0.5">
+                            <TrendingUp size={11} />
+                            {entry.impact_metrics}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (entry.id) handleDeleteEntry(entry.id);
+                        }}
+                        className="p-2 hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400 rounded-lg text-slate-400 dark:text-zinc-500 transition-colors cursor-pointer"
+                        title="Delete entry"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                      <div className="p-1 text-slate-400 dark:text-zinc-500">
+                        {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Expanded Details Panel */}
+                  {isExpanded && (
+                    <div className="px-4 pb-4 pt-3 border-t border-slate-200/70 dark:border-white/[0.06] bg-slate-50/70 dark:bg-black/25 space-y-3">
+                      <div className="space-y-1">
+                        <span className="text-[10px] font-mono font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-zinc-400">
+                          Detailed Scope &amp; Execution
+                        </span>
+                        <p className="text-xs md:text-sm text-slate-700 dark:text-zinc-300 leading-relaxed">
+                          {entry.description}
+                        </p>
+                      </div>
+                      {entry.impact_metrics && (
+                        <div className="space-y-1.5">
+                          <span className="text-[10px] font-mono font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-zinc-400">
+                            Quantifiable Business Impact
+                          </span>
+                          <div>
+                            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg">
+                              <TrendingUp size={13} />
+                              {entry.impact_metrics}
+                            </span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </div>
   );
 }

@@ -25,6 +25,37 @@ const BASE_LINE_Y2 = 270;
 const BASE_BEAD_CY = 276;
 const BASE_SHADE_TILT = -7;
 
+const OPERATOR_NAME = 'Santosh';
+
+const MOTIVATIONAL_LINES = [
+  {
+    pillar: 'Architecture',
+    quote: 'Discipline is the quiet architecture of every breakthrough.',
+  },
+  {
+    pillar: 'Compounding',
+    quote: 'Small consistent blocks compound into extraordinary mastery.',
+  },
+  {
+    pillar: 'Deep Focus',
+    quote: 'Protect your focus today — your future self is built in quiet hours.',
+  },
+  {
+    pillar: 'Execution',
+    quote: 'Execution turns ambition into undeniable reality.',
+  },
+  {
+    pillar: 'Resilience',
+    quote: 'Show up with precision, even on the days no one is watching.',
+  },
+] as const;
+
+const getTimeGreeting = (hour: number) => {
+  if (hour < 12) return 'Good Morning';
+  if (hour < 17) return 'Good Afternoon';
+  return 'Good Evening';
+};
+
 type AuthMode = 'login' | 'register';
 
 interface ParticleSpec {
@@ -129,6 +160,18 @@ export default function LampAuthPortal({
   const isRegister = mode === 'register';
   const isSubmitting = isLoggingIn || isSigningUp;
   const strength = getPasswordStrength(password);
+
+  const [now] = useState(() => new Date());
+  const [quoteIdx, setQuoteIdx] = useState(() => now.getDate() % MOTIVATIONAL_LINES.length);
+  const timeGreeting = getTimeGreeting(now.getHours());
+  const activeMotivation = MOTIVATIONAL_LINES[quoteIdx];
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setQuoteIdx((prev) => (prev + 1) % MOTIVATIONAL_LINES.length);
+    }, 6000);
+    return () => clearInterval(timer);
+  }, []);
 
   // Generate ambient particles on mount (client-only for SSR hydration safety)
   useEffect(() => {
@@ -695,13 +738,67 @@ export default function LampAuthPortal({
             </div>
           </div>
 
-          {/* Right: Glassmorphic Login / Sign Up Card */}
+          {/* Right: Standby Editorial Dossier & Illuminated Auth Card */}
           <div className="lamp-card-column">
+            {/* Standby Presentation Card (visible when lamp is off, cross-fades cleanly on pull) */}
+            <div className="lamp-standby-card" aria-hidden={isOn} inert={isOn}>
+              <div className="lamp-standby-status">
+                <span className="lamp-standby-dot" aria-hidden="true" />
+                <span>OPERATOR CONSOLE · STANDBY</span>
+              </div>
+
+              <div className="lamp-standby-greeting" suppressHydrationWarning>
+                <span className="lamp-standby-time">{timeGreeting},</span>
+                <h2 className="lamp-standby-name">{OPERATOR_NAME}</h2>
+              </div>
+
+              <div className="lamp-quote-stage">
+                <div key={quoteIdx} className="lamp-quote-animated">
+                  <span className="lamp-quote-pillar">{activeMotivation.pillar}</span>
+                  <blockquote className="lamp-quote-text">
+                    &ldquo;{activeMotivation.quote}&rdquo;
+                  </blockquote>
+                </div>
+                <div className="lamp-quote-progress-track" aria-hidden="true">
+                  <span key={quoteIdx} className="lamp-quote-progress-fill" />
+                </div>
+              </div>
+
+              <div className="lamp-standby-actions">
+                <button
+                  type="button"
+                  className="lamp-illuminate-btn"
+                  onClick={() => toggleLampCycle(true)}
+                >
+                  <span>Illuminate Workspace</span>
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 12h14" />
+                    <path d="m12 5 7 7-7 7" />
+                  </svg>
+                </button>
+
+                <button
+                  type="button"
+                  className="lamp-next-quote-btn"
+                  onClick={() => setQuoteIdx((prev) => (prev + 1) % MOTIVATIONAL_LINES.length)}
+                  title="Next quote"
+                >
+                  Next Principle
+                </button>
+              </div>
+            </div>
+
             <div className="lamp-auth-card" aria-hidden={!isOn} inert={!isOn}>
               <div className="lamp-card-sheen" aria-hidden="true" />
 
               <div className="lamp-card-top-bar lamp-stagger lamp-stagger-1">
-                <span className="lamp-space-label">YOUR SPACE</span>
+                <span className="lamp-space-label">SANTOSH · STUDIO OS</span>
                 <div className="lamp-hue-dots" aria-label="Accent color themes">
                   {HUES.map((item, idx) => (
                     <button
@@ -721,11 +818,20 @@ export default function LampAuthPortal({
               </div>
 
               <div className="lamp-card-heading lamp-stagger lamp-stagger-2">
-                <h2>{isRegister ? 'Create Account' : 'Welcome'}</h2>
+                <h2 suppressHydrationWarning>
+                  {isRegister ? (
+                    'Create Account'
+                  ) : (
+                    <>
+                      Welcome back,{' '}
+                      <span className="lamp-card-name-highlight">{OPERATOR_NAME}</span>
+                    </>
+                  )}
+                </h2>
                 <p>
                   {isRegister
-                    ? 'Sign up to illuminate your personal space'
-                    : 'Log in to continue to your account'}
+                    ? `Sign up to illuminate ${OPERATOR_NAME}'s personal space`
+                    : 'Every disciplined hour compounds — log in to execute today.'}
                 </p>
               </div>
 

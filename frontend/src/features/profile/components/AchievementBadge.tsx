@@ -10,45 +10,49 @@ interface BadgeProps {
 export const AchievementBadge = ({ title, description, isUnlocked, icon }: BadgeProps) => {
   return (
     <div
-      className={`
-      relative p-4 rounded-xl border flex flex-col items-center text-center gap-2 transition-all duration-300
-      ${
+      className={`relative p-4 rounded-2xl border flex flex-col items-center text-center gap-2.5 transition-all duration-300 ${
         isUnlocked
-          ? 'bg-teal-900/20 border-teal-500/50 shadow-[0_0_15px_rgba(20,184,166,0.1)]'
-          : 'bg-zinc-900/50 border-zinc-800 opacity-60 grayscale'
-      }
-    `}
+          ? 'evosan-glass-card border-emerald-500/40 bg-emerald-500/[0.06] dark:bg-emerald-500/[0.08] shadow-[0_10px_28px_-12px_rgba(16,185,129,0.35)]'
+          : 'bg-slate-50/90 dark:bg-black/35 border-slate-200/80 dark:border-white/8 opacity-75'
+      }`}
     >
       {/* Icon Container */}
       <div
-        className={`
-        p-3 rounded-full flex items-center justify-center w-12 h-12
-        ${isUnlocked ? 'bg-teal-500 text-black' : 'bg-zinc-800 text-zinc-500'}
-      `}
+        className={`p-3 rounded-xl flex items-center justify-center w-11 h-11 border ${
+          isUnlocked
+            ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-600 dark:text-emerald-300'
+            : 'bg-slate-200/70 dark:bg-white/[0.05] border-slate-200 dark:border-white/10 text-muted-foreground'
+        }`}
       >
-        {/* We expect "icon" to be a string emoji or a ReactNode, handling both */}
         {isUnlocked ? (
           typeof icon === 'string' ? (
-            <span className="text-xl">{icon}</span>
+            <span className="text-xl leading-none">{icon}</span>
           ) : (
-            icon || <Trophy size={20} />
+            icon || <Trophy size={19} />
           )
         ) : (
-          <Lock size={20} />
+          <Lock size={18} />
         )}
       </div>
 
       {/* Text Info */}
       <div>
-        <h4 className={`font-bold text-sm ${isUnlocked ? 'text-teal-100' : 'text-zinc-400'}`}>
+        <h4
+          className={`font-semibold text-sm ${
+            isUnlocked ? 'text-foreground' : 'text-muted-foreground'
+          }`}
+        >
           {title}
         </h4>
-        <p className="text-[10px] text-zinc-500 mt-1 uppercase tracking-wider">{description}</p>
+        <p className="text-[10px] font-mono text-muted-foreground mt-1 uppercase tracking-wider leading-snug">
+          {description}
+        </p>
       </div>
 
-      {/* Glare Effect for unlocked cards */}
       {isUnlocked && (
-        <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/5 to-transparent rounded-xl pointer-events-none" />
+        <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-widest bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+          Unlocked
+        </span>
       )}
     </div>
   );

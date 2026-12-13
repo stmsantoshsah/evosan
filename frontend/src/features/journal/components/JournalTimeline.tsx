@@ -1,6 +1,6 @@
 'use client';
 
-import { CloudRain, Zap, Clock, Hash } from 'lucide-react';
+import { Activity, Zap, Clock, Hash } from 'lucide-react';
 import { JournalEntry } from '../types/journalTypes';
 
 interface JournalTimelineProps {
@@ -10,85 +10,97 @@ interface JournalTimelineProps {
 export function JournalTimeline({ entries }: JournalTimelineProps) {
   if (entries.length === 0) {
     return (
-      <div className="text-center py-12 border-2 border-dashed border-border rounded-xl bg-card">
-        <p className="text-muted-foreground/60 font-mono">Neural Stream Offline. Initialize log.</p>
+      <div className="evosan-glass-card rounded-2xl text-center py-16 px-6 border-dashed">
+        <Activity className="w-8 h-8 text-slate-300 dark:text-zinc-600 mx-auto mb-2.5" />
+        <p className="text-sm font-medium text-slate-700 dark:text-zinc-300">
+          No journal entries match your filter
+        </p>
+        <p className="text-xs text-slate-500 dark:text-zinc-500 mt-1">
+          Commit a reflection on the left or broaden your search filter.
+        </p>
       </div>
     );
   }
 
-  const getMoodColor = (mood: number) => {
-    if (mood >= 8)
-      return 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
-    if (mood >= 5) return 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20';
-    return 'text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/20';
+  const getMoodBadgeClass = (mood: number) => {
+    if (mood >= 8) {
+      return 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border-emerald-500/20';
+    }
+    if (mood >= 5) {
+      return 'text-cyan-700 dark:text-cyan-300 bg-cyan-500/10 border-cyan-500/20';
+    }
+    return 'text-rose-700 dark:text-rose-300 bg-rose-500/10 border-rose-500/20';
   };
 
   return (
-    <div className="relative pl-6 space-y-8">
-      {/* The Timeline Line */}
-      <div className="absolute left-[19px] top-4 bottom-4 w-px bg-border" />
+    <div className="relative pl-7 space-y-5">
+      {/* Vertical Timeline Axis */}
+      <div className="absolute left-[13px] top-4 bottom-4 w-px bg-slate-200 dark:bg-white/[0.08]" />
 
       {entries.map((entry, index) => (
-        <div key={entry.id || index} className="relative group">
-          {/* Time/Icon Node */}
-          <div className="absolute -left-[33px] flex flex-col items-center gap-2">
+        <article key={entry.id || index} className="relative group">
+          {/* Timeline Node */}
+          <div className="absolute -left-[27px] top-4 flex items-center justify-center">
             <div
-              className={`
-                             w-8 h-8 rounded-full flex items-center justify-center border-2 z-10 bg-card transition-colors
-                             ${entry.mood >= 7 ? 'border-teal-500/50 text-teal-600 dark:text-teal-400' : 'border-border text-muted-foreground'}
-                         `}
+              className={`w-7 h-7 rounded-full flex items-center justify-center border z-10 bg-white dark:bg-[#111318] transition-colors ${
+                entry.mood >= 7
+                  ? 'border-emerald-500/45 text-emerald-600 dark:text-emerald-400'
+                  : 'border-slate-200 dark:border-white/[0.12] text-slate-400 dark:text-zinc-500'
+              }`}
             >
-              {entry.mood >= 7 ? <Zap size={14} /> : <CloudRain size={14} />}
+              {entry.mood >= 7 ? <Zap size={12} /> : <Activity size={12} />}
             </div>
           </div>
 
-          {/* Content Card */}
-          <div className="bg-card border border-border rounded-xl p-5 hover:border-teal-500/30 transition-all duration-300 relative group-hover:bg-muted/20">
-            {/* Header */}
-            <div className="flex justify-between items-start mb-3">
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-bold text-foreground">
+          {/* Entry Card */}
+          <div className="evosan-glass-card-interactive rounded-2xl p-5 space-y-3">
+            <div className="flex flex-wrap justify-between items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
                   {new Date(entry.created_at).toLocaleDateString(undefined, {
                     weekday: 'short',
                     month: 'short',
                     day: 'numeric',
+                    year: 'numeric',
                   })}
                 </span>
-                <span className="text-xs font-mono text-muted-foreground/60 flex items-center gap-1">
-                  <Clock size={10} />
+                <span className="text-[11px] font-mono text-slate-400 dark:text-zinc-500 flex items-center gap-1">
+                  <Clock size={11} />
                   {new Date(entry.created_at).toLocaleTimeString(undefined, {
                     hour: '2-digit',
                     minute: '2-digit',
                   })}
                 </span>
               </div>
+
               <span
-                className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded border ${getMoodColor(entry.mood)}`}
+                className={`text-[10px] font-mono uppercase tracking-wider font-semibold px-2.5 py-0.5 rounded-md border ${getMoodBadgeClass(
+                  entry.mood
+                )}`}
               >
-                Mood: {entry.mood}/10
+                Mood {entry.mood}/10
               </span>
             </div>
 
-            {/* Content */}
-            <p className="text-muted-foreground text-sm leading-relaxed whitespace-pre-wrap font-sans">
+            <p className="text-sm text-slate-700 dark:text-zinc-300 leading-relaxed whitespace-pre-wrap">
               {entry.content}
             </p>
 
-            {/* Tags */}
             {entry.tags && entry.tags.length > 0 && (
-              <div className="flex flex-wrap gap-2 mt-4 pt-3 border-t border-border/50">
+              <div className="flex flex-wrap gap-1.5 pt-3 border-t border-slate-200/70 dark:border-white/[0.06]">
                 {entry.tags.map((tag, i) => (
                   <span
                     key={i}
-                    className="flex items-center gap-1 text-[10px] uppercase tracking-wider bg-muted border border-border text-muted-foreground px-2 py-1 rounded hover:text-teal-600 dark:hover:text-teal-400 hover:border-teal-500/30 transition-colors cursor-default"
+                    className="inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider bg-slate-100 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.07] text-slate-600 dark:text-zinc-300 px-2 py-0.5 rounded-md"
                   >
-                    <Hash size={10} /> {tag}
+                    <Hash size={10} className="text-emerald-500" />
+                    {tag}
                   </span>
                 ))}
               </div>
             )}
           </div>
-        </div>
+        </article>
       ))}
     </div>
   );

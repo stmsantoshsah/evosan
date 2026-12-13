@@ -295,12 +295,12 @@ export default function ChatPanel({ onClose }: ChatPanelProps) {
   };
 
   return (
-    <div className="flex flex-col h-full bg-card/75 backdrop-blur-md border border-border/40 rounded-xl overflow-hidden shadow-2xl relative">
+    <div className="flex flex-col h-full bg-card/90 backdrop-blur-2xl border border-border rounded-2xl overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.75)] relative">
       {/* Title Header bar */}
-      <div className="flex items-center justify-between p-4 border-b border-border/40 bg-muted/40">
-        <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-primary/10 border border-primary/20">
-            <Compass className="text-primary w-4.5 h-4.5 animate-spin-slow" />
+      <div className="flex items-center justify-between p-4 border-b border-border bg-muted/40 dark:bg-black/40">
+        <div className="flex items-center gap-2.5">
+          <div className="p-1.5 rounded-lg bg-emerald-500/12 border border-emerald-500/25">
+            <Compass className="text-emerald-500 dark:text-emerald-400 w-4 h-4 animate-spin-slow" />
           </div>
           <div>
             <h2 className="text-xs md:text-sm font-bold text-foreground flex items-center gap-1.5">
@@ -311,7 +311,7 @@ export default function ChatPanel({ onClose }: ChatPanelProps) {
               </span>
             </h2>
             <p className="text-[10px] text-muted-foreground font-mono">
-              GROQ LLAMA-3.3 // LANGRAPH STATEFUL
+              GROQ LLAMA-3.3 // LANGGRAPH STATEFUL
             </p>
           </div>
         </div>
@@ -341,7 +341,7 @@ export default function ChatPanel({ onClose }: ChatPanelProps) {
       </div>
 
       {/* Messages list container */}
-      <div className="flex-1 p-4 overflow-y-auto space-y-4 font-sans custom-scrollbar bg-card/10">
+      <div className="flex-1 p-4 overflow-y-auto space-y-4 font-sans custom-scrollbar">
         {messages.map((msg) => (
           <div
             key={msg.id}
@@ -350,19 +350,19 @@ export default function ChatPanel({ onClose }: ChatPanelProps) {
             }`}
           >
             <div
-              className={`btn-plush-base p-3.5 text-xs md:text-sm leading-relaxed transition-all cursor-default text-left items-start ${
+              className={`p-3.5 text-xs md:text-sm leading-relaxed transition-all rounded-2xl text-left ${
                 msg.sender === 'user'
-                  ? 'btn-plush-blue text-sky-900 dark:text-sky-100 border border-sky-400/20 rounded-tr-none'
-                  : 'btn-plush-beige text-foreground border border-border/20 rounded-tl-none font-sans'
+                  ? 'bg-emerald-500/12 text-foreground border border-emerald-500/25 rounded-tr-none'
+                  : 'bg-muted/70 dark:bg-black/45 text-foreground border border-border rounded-tl-none'
               }`}
             >
               {msg.text ? (
                 renderFormattedMessage(msg.text)
               ) : (
                 <div className="flex items-center gap-1.5 py-1">
-                  <span className="w-1.5 h-1.5 bg-primary/80 rounded-full animate-bounce delay-75"></span>
-                  <span className="w-1.5 h-1.5 bg-primary/80 rounded-full animate-bounce delay-150"></span>
-                  <span className="w-1.5 h-1.5 bg-primary/80 rounded-full animate-bounce delay-225"></span>
+                  <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-bounce delay-75"></span>
+                  <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-bounce delay-150"></span>
+                  <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-bounce delay-225"></span>
                 </div>
               )}
             </div>
@@ -376,16 +376,16 @@ export default function ChatPanel({ onClose }: ChatPanelProps) {
       </div>
 
       {/* Input panel boundary */}
-      <div className="p-4 border-t border-border/40 bg-muted/20">
+      <div className="p-4 border-t border-border bg-muted/20 dark:bg-black/30">
         <div className="flex items-center gap-2">
           {/* Recording Trigger */}
           <button
             onClick={isRecording ? stopRecording : startRecording}
             disabled={isProcessing}
-            className={`transition-all duration-300 relative group flex-shrink-0 flex items-center justify-center ${
+            className={`transition-all duration-300 relative group flex-shrink-0 flex items-center justify-center rounded-xl w-11 h-11 ${
               isRecording
-                ? 'btn-gel btn-gel-red w-11 h-11 animate-pulse'
-                : 'btn-plush-base btn-plush-beige w-11 h-11 border border-border/20'
+                ? 'bg-rose-600 text-white animate-pulse'
+                : 'bg-muted/70 dark:bg-black/50 text-muted-foreground hover:text-foreground border border-border hover:border-emerald-500/35'
             }`}
             title={isRecording ? 'Stop recording voice log' : 'Record voice practice session'}
           >
@@ -404,14 +404,14 @@ export default function ChatPanel({ onClose }: ChatPanelProps) {
                 ? 'System recording vocally...'
                 : 'Practice elevator introduction or ask directives...'
             }
-            className="flex-1 bg-card border border-border/40 focus:border-primary/50 outline-none rounded-xl px-4 py-3 text-xs md:text-sm text-foreground transition-all duration-300 disabled:opacity-50"
+            className="flex-1 bg-muted/60 dark:bg-black/50 border border-border focus:border-emerald-500/45 outline-none rounded-xl px-4 py-3 text-xs md:text-sm text-foreground transition-all duration-300 disabled:opacity-50"
           />
 
           {/* Send Action */}
           <button
             onClick={handleSendText}
             disabled={!inputText.trim() || isProcessing}
-            className="btn-gel btn-gel-blue w-11 h-11 flex-shrink-0 flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed"
+            className="evosan-cta-btn w-11 h-11 rounded-xl flex-shrink-0 flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Send size={16} />
           </button>

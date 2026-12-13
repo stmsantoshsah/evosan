@@ -719,19 +719,19 @@ export default function RoadmapPage() {
   return (
     <div className="space-y-4 md:space-y-6 px-4 md:px-8 py-4 md:py-6 max-w-[1600px] mx-auto animate-in fade-in duration-500 relative">
       {/* HEADER CONTROL DECK */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-card/30 p-4 rounded-xl border border-border/40">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 evosan-glass-card p-6 rounded-2xl">
         <div>
-          <div className="flex items-center gap-2 text-primary mb-1">
-            <Compass size={18} className="animate-spin-slow" />
-            <span className="text-[10px] font-bold uppercase tracking-widest text-primary/80">
+          <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 mb-1.5">
+            <Compass size={16} className="animate-spin-slow" />
+            <span className="text-[10px] font-mono font-semibold uppercase tracking-[0.18em]">
               Career GPS
             </span>
           </div>
-          <h1 className="text-xl md:text-2xl font-bold text-foreground">
+          <h1 className="font-serif text-2xl md:text-3xl font-semibold tracking-tight text-slate-900 dark:text-zinc-100">
             2026 Career Transformation Roadmap
           </h1>
-          <p className="text-muted-foreground text-xs md:text-sm">
-            Transitioning to confident AI Platform & MLOps Architect.
+          <p className="text-slate-500 dark:text-zinc-400 text-xs md:text-sm mt-1">
+            Transitioning to confident AI Platform &amp; MLOps Architect.
           </p>
         </div>
 

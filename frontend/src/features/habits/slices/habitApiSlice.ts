@@ -26,7 +26,19 @@ export const habitApiSlice = apiSlice.injectEndpoints({
       // Use optimistic updates in the component or invalidate the specific habit
       invalidatesTags: (result, error, { habit_id }) => [{ type: 'Habit', id: habit_id }, 'Habit'],
     }),
+    deleteHabit: builder.mutation<void, string>({
+      query: (id) => ({
+        url: HABIT_ENDPOINTS.DELETE_HABIT(id),
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['Habit'],
+    }),
   }),
 });
 
-export const { useGetHabitsQuery, useCreateHabitMutation, useLogHabitMutation } = habitApiSlice;
+export const {
+  useGetHabitsQuery,
+  useCreateHabitMutation,
+  useLogHabitMutation,
+  useDeleteHabitMutation,
+} = habitApiSlice;

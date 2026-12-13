@@ -1,15 +1,25 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo } from 'react';
-import { ArrowUpRight, BrainCircuit, Activity, Zap, MessageSquare } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSelector } from 'react-redux';
+import {
+  ArrowUpRight,
+  BookOpen,
+  BrainCircuit,
+  Dumbbell,
+  MessageSquare,
+  Settings,
+  Sparkles,
+} from 'lucide-react';
+import { selectCurrentUser } from '../../auth/slices/authSlice';
 import HistoryChart from './HistoryChart';
 import CommandBar from './CommandBar';
 import InsightsPanel from './InsightsPanel';
-import HUD from './HUD';
+import ReadinessCard from './ReadinessCard';
+import ProtocolRadarCard from './ProtocolRadarCard';
+import QuickHabitsCard from './QuickHabitsCard';
 import ChatPanel from './ChatPanel';
-import { useEffect, useState } from 'react';
-import { getCurrentBlock } from '../../protocol/constants';
 import {
   useGetDailyHabitsQuery,
   useGetRecentJournalsQuery,
@@ -17,199 +27,228 @@ import {
   useGetDailySummaryQuery,
 } from '../slices/dashboardApiSlice';
 
+interface JournalSummary {
+  _id?: string;
+  id?: string;
+  content?: string;
+  mood?: number;
+  created_at?: string;
+}
+
+interface DailyHabit {
+  id: string;
+  completed?: boolean;
+}
+
+const getGreeting = (hour: number) => {
+  if (hour < 12) return 'Good Morning';
+  if (hour < 17) return 'Good Afternoon';
+  return 'Good Evening';
+};
+
+function toLocalIsoDate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 export default function Dashboard() {
-  const today = new Date().toISOString().split('T')[0];
   const [isChatOpen, setIsChatOpen] = useState(false);
-
-  // Protocol State
   const [currentTime, setCurrentTime] = useState(new Date());
-  const currentBlock = useMemo(() => getCurrentBlock(currentTime), [currentTime]);
-
-  const remainingTimeText = useMemo(() => {
-    if (!currentBlock) return '';
-    const nowMin = currentTime.getHours() * 60 + currentTime.getMinutes();
-    const [endH, endM] = currentBlock.end.split(':').map(Number);
-    let endMin = endH * 60 + endM;
-
-    const [startH, startM] = currentBlock.start.split(':').map(Number);
-    let startMin = startH * 60 + startM;
-
-    if (endMin < startMin) {
-      // Overnight block
-      if (nowMin >= startMin) {
-        endMin += 24 * 60;
-      }
-    }
-
-    const diff = endMin - nowMin;
-    if (diff <= 0) return '';
-
-    if (diff >= 60) {
-      const hours = Math.floor(diff / 60);
-      const mins = diff % 60;
-      return `${hours}h ${mins}m remaining`;
-    }
-    return `${diff}m remaining`;
-  }, [currentBlock, currentTime]);
+  const currentUser = useSelector(selectCurrentUser);
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 60000);
     return () => clearInterval(timer);
   }, []);
 
-  // RTK Query hooks
-  const { data: habits = [] } = useGetDailyHabitsQuery(today);
-  const { data: journals = [] } = useGetRecentJournalsQuery();
+  const today = useMemo(() => toLocalIsoDate(currentTime), [currentTime]);
+
+  const { data: rawHabits = [] } = useGetDailyHabitsQuery(today);
+  const { data: rawJournals = [] } = useGetRecentJournalsQuery();
   const { data: chartData = [] } = useGetWeeklyStatsQuery();
   const { data: summary } = useGetDailySummaryQuery(today);
 
-  // Derived Stats
-  const stats = useMemo(() => {
-    const completed = habits.filter((h: any) => h.completed).length;
-    const lastEntry = journals.length > 0 ? journals[0] : null;
+  const habits = rawHabits as DailyHabit[];
+  const journals = rawJournals as JournalSummary[];
 
-    return {
-      habitsDone: completed,
-      totalHabits: habits.length,
-      lastMood: lastEntry ? lastEntry.mood : 0,
-      latestJournal: lastEntry ? lastEntry.content : 'Start your journal to see insights.',
-    };
-  }, [habits, journals]);
+  const firstName = useMemo(() => {
+    const raw = currentUser?.full_name || currentUser?.name || '';
+    const trimmed = raw.trim();
+    if (!trimmed) return 'Operator';
+    const first = trimmed.split(/\s+/)[0];
+    return first.charAt(0).toUpperCase() + first.slice(1);
+  }, [currentUser]);
 
-  // The Dashboard now renders immediately instead of waiting for all 4 queries.
-  // Data will populate dynamically into the UI as RTK Queries resolve.
+  const greeting = getGreeting(currentTime.getHours());
+  const recentJournals = useMemo(() => journals.slice(0, 3), [journals]);
+
+  const habitsDone = summary?.habits_done ?? habits.filter((h) => h.completed).length;
+  const totalHabits = summary?.total_habits ?? habits.length;
+  const lastMood =
+    summary?.mood && summary.mood > 0 ? summary.mood : (journals[0]?.mood ?? 0);
+  const streak = summary?.streak ?? 0;
+  const waterIntake = summary?.water ?? 0;
 
   return (
-    <div className="space-y-4 md:space-y-6 px-4 md:px-8 py-4 md:py-6 max-w-[1600px] mx-auto">
-      {/* TOP HEADER CONTROL DECK */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-card/30 p-3 rounded-xl border border-border/40">
-        {/* Left: Title */}
-        <div className="min-w-[180px]">
-          <h1 className="text-xl md:text-2xl font-bold text-foreground transition-colors">
-            Dashboard
-          </h1>
-          <p className="text-muted-foreground mt-0.5 text-[10px] md:text-xs">
-            System Overview for {new Date().toLocaleDateString()}
-          </p>
-        </div>
-
-        {/* Center: Command Bar Parser */}
-        <div className="flex-1 max-w-xl w-full">
-          <CommandBar />
-        </div>
-
-        {/* Right: Live Protocol Snapshot */}
-        <div className="bg-card px-3.5 py-2 rounded-xl flex items-center gap-3 shadow-sm border border-border lg:shrink-0">
-          <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center text-primary">
-            {currentBlock ? (
-              <currentBlock.icon size={16} className="animate-pulse" />
-            ) : (
-              <Zap size={16} className="animate-pulse" />
-            )}
+    <div className="w-full max-w-[1600px] mx-auto space-y-5 md:space-y-6 pb-10">
+      {/* TOP STUDIO COMMAND HEADER */}
+      <div className="evosan-glass-card rounded-2xl p-5 md:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="min-w-[220px]">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-widest bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              System Online
+            </span>
+            <span className="text-[11px] font-mono text-muted-foreground" suppressHydrationWarning>
+              {currentTime.toLocaleDateString(undefined, {
+                weekday: 'short',
+                month: 'short',
+                day: 'numeric',
+              })}
+            </span>
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-[9px] uppercase tracking-widest text-muted-foreground font-bold">
-                Current Mission
-              </span>
-              {remainingTimeText && (
-                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[8px] font-mono font-bold bg-primary/10 text-primary border border-primary/20 animate-pulse">
-                  {remainingTimeText}
-                </span>
-              )}
-            </div>
-            <p className="text-xs font-bold text-foreground">
-              {currentBlock?.activity || 'Off Protocol'}
-            </p>
-          </div>
-          <Link
-            href="/protocol"
-            className="ml-1 p-1 hover:bg-muted rounded-lg transition-colors text-muted-foreground hover:text-foreground"
+          <h1
+            className="font-serif text-3xl md:text-4xl font-semibold tracking-tight text-foreground mt-1.5 leading-none"
+            suppressHydrationWarning
           >
-            <ArrowUpRight size={16} />
-          </Link>
+            {greeting}, {firstName}
+          </h1>
+        </div>
+
+        <div className="flex-1 max-w-2xl w-full">
+          <CommandBar />
         </div>
       </div>
 
-      {/* HUD SECTION */}
-      {summary && (
-        <HUD
-          habitsDone={summary.habits_done}
-          totalHabits={summary.total_habits}
-          lastMood={summary.mood}
-          streak={summary.streak}
-          waterIntake={summary.water}
-        />
-      )}
+      {/* BENTO ROW 1: READINESS RING + PROTOCOL RADAR + INTERACTIVE HABITS */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-4 md:gap-5">
+        <div className="xl:col-span-5">
+          <ReadinessCard
+            habitsDone={habitsDone}
+            totalHabits={totalHabits}
+            lastMood={lastMood}
+            streak={streak}
+            waterIntake={waterIntake}
+          />
+        </div>
+        <div className="xl:col-span-4">
+          <ProtocolRadarCard currentTime={currentTime} />
+        </div>
+        <div className="md:col-span-2 xl:col-span-3">
+          <QuickHabitsCard habits={habits as never} dateStr={today} />
+        </div>
+      </div>
 
-      {/* MAIN CONTENT GRID */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
-        {/* Protocol & History (Left 2 Columns) */}
-        <div className="lg:col-span-2 space-y-4 md:space-y-6">
-          {/* CHART SECTION */}
-          <div className="bg-card rounded-xl p-4 md:p-6 shadow-sm relative overflow-hidden transition-colors border border-border">
-            <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-foreground/10 to-transparent"></div>
-            <div className="flex items-center justify-between mb-3 md:mb-4">
-              <h2 className="text-sm md:text-base font-semibold text-foreground flex items-center gap-2">
-                <Activity className="text-secondary" size={16} />
-                Performance Trend
+      {/* BENTO ROW 2: PERFORMANCE TREND + NEURAL ANALYSIS & QUICK LAUNCH */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-5 items-start">
+        <div className="lg:col-span-7 space-y-5">
+          <HistoryChart data={chartData} />
+
+          {/* RECENT REFLECTIONS STRIP */}
+          <div className="evosan-glass-card rounded-2xl p-5">
+            <div className="flex items-center justify-between mb-3.5">
+              <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                <BookOpen size={15} className="text-emerald-500 dark:text-emerald-400" />
+                Recent Reflections
               </h2>
-              <div className="flex gap-3 md:gap-4 text-[10px] md:text-xs font-medium">
-                <div className="flex items-center gap-1 text-muted-foreground">
-                  <span className="w-1.5 h-1.5 rounded-full bg-secondary"></span> Habits
-                </div>
-                <div className="flex items-center gap-1 text-muted-foreground">
-                  <span className="w-1.5 h-1.5 rounded-full bg-primary"></span> Mood
-                </div>
-              </div>
+              <Link
+                href="/journal"
+                className="text-[11px] font-medium text-muted-foreground hover:text-emerald-600 dark:hover:text-emerald-400 flex items-center gap-1 transition-colors"
+              >
+                Open Journal <ArrowUpRight size={13} />
+              </Link>
             </div>
-            <HistoryChart data={chartData} />
-          </div>
 
-          {/* RECENT THOUGHTS */}
-          <div className="bg-card rounded-xl p-4 md:p-6 relative overflow-hidden group shadow-sm transition-colors border border-border">
-            <div className="absolute inset-0 bg-gradient-to-br from-foreground/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-            <h2 className="text-sm md:text-base font-semibold text-foreground mb-2 flex items-center gap-2">
-              Latest Reflection <ArrowUpRight size={14} className="text-muted-foreground" />
-            </h2>
-            <p className="text-muted-foreground leading-relaxed italic border-l-2 border-border pl-4 text-xs md:text-sm">
-              "{stats.latestJournal.substring(0, 300)}..."
-            </p>
+            {recentJournals.length === 0 ? (
+              <div className="p-4 rounded-xl bg-slate-50/90 dark:bg-black/35 border border-slate-200/80 dark:border-white/8 text-xs text-muted-foreground flex items-center justify-between">
+                <span>No reflections logged yet. Capture today&apos;s thoughts to train recall.</span>
+                <Link
+                  href="/journal"
+                  className="text-emerald-600 dark:text-emerald-400 font-semibold hover:underline ml-3 shrink-0"
+                >
+                  Write entry →
+                </Link>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {recentJournals.map((entry, idx) => (
+                  <Link
+                    key={entry._id || entry.id || idx}
+                    href="/journal"
+                    className="p-3.5 rounded-xl bg-slate-50/90 dark:bg-black/35 border border-slate-200/80 dark:border-white/8 hover:border-emerald-500/35 transition-all flex flex-col justify-between gap-2 group"
+                  >
+                    <p className="text-xs text-foreground/90 leading-relaxed line-clamp-3">
+                      &ldquo;{entry.content}&rdquo;
+                    </p>
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-200/70 dark:border-white/8 text-[10px] font-mono text-muted-foreground">
+                      <span>
+                        {entry.created_at
+                          ? new Date(entry.created_at).toLocaleDateString(undefined, {
+                              month: 'short',
+                              day: 'numeric',
+                            })
+                          : 'Recent'}
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                        Mood {entry.mood ?? 5}/10
+                      </span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Intelligence & Actions (Right 1 Column) */}
-        <div className="space-y-4 md:space-y-6">
+        {/* Right 5 Columns: Neural Analysis + Quick Launch */}
+        <div className="lg:col-span-5 space-y-5">
           <InsightsPanel />
 
-          {/* Quick Access Card */}
-          <div className="bg-card p-4 rounded-xl shadow-sm transition-colors border border-border">
-            <h2 className="text-[10px] md:text-xs font-semibold text-muted-foreground mb-3 uppercase tracking-wider">
-              Quick Access
+          <div className="evosan-glass-card p-5 rounded-2xl">
+            <h2 className="text-[10px] font-mono font-bold text-muted-foreground mb-3.5 uppercase tracking-[0.2em]">
+              Quick Launch
             </h2>
-            <div className="space-y-2">
-              <Link href="/focus" className="mb-2 block">
-                <button className="btn-gel btn-gel-green w-full py-2.5 text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-1.5">
-                  <BrainCircuit size={14} /> ENTER DEEP WORK
-                </button>
+            <Link href="/focus" className="block mb-3">
+              <button
+                type="button"
+                className="evosan-cta-btn w-full py-3 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <BrainCircuit size={15} /> Enter Deep Work
+              </button>
+            </Link>
+
+            <div className="grid grid-cols-3 gap-2">
+              <Link
+                href="/journal"
+                className="p-3 rounded-xl bg-slate-50/90 dark:bg-black/35 border border-slate-200/90 dark:border-white/10 hover:border-emerald-500/40 transition-all flex flex-col items-center justify-center gap-1.5 text-center group"
+              >
+                <Sparkles
+                  size={15}
+                  className="text-muted-foreground group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors"
+                />
+                <span className="text-[11px] font-medium text-foreground">Voice Log</span>
               </Link>
-              <Link href="/health" className="mb-2 block">
-                <button className="btn-plush-base btn-plush-beige w-full text-left px-4 py-2.5 text-xs transition-colors border border-border/20 shadow-sm flex items-center justify-between group">
-                  <span>Open Workout Planner</span>
-                  <ArrowUpRight
-                    size={12}
-                    className="opacity-60 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"
-                  />
-                </button>
+              <Link
+                href="/health"
+                className="p-3 rounded-xl bg-slate-50/90 dark:bg-black/35 border border-slate-200/90 dark:border-white/10 hover:border-emerald-500/40 transition-all flex flex-col items-center justify-center gap-1.5 text-center group"
+              >
+                <Dumbbell
+                  size={15}
+                  className="text-muted-foreground group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors"
+                />
+                <span className="text-[11px] font-medium text-foreground">Workout</span>
               </Link>
-              <Link href="/settings" className="block">
-                <button className="btn-plush-base btn-plush-beige w-full text-left px-4 py-2.5 text-xs transition-colors border border-border/20 shadow-sm flex items-center justify-between group">
-                  <span>System Settings</span>
-                  <ArrowUpRight
-                    size={12}
-                    className="opacity-60 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"
-                  />
-                </button>
+              <Link
+                href="/settings"
+                className="p-3 rounded-xl bg-slate-50/90 dark:bg-black/35 border border-slate-200/90 dark:border-white/10 hover:border-emerald-500/40 transition-all flex flex-col items-center justify-center gap-1.5 text-center group"
+              >
+                <Settings
+                  size={15}
+                  className="text-muted-foreground group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors"
+                />
+                <span className="text-[11px] font-medium text-foreground">Settings</span>
               </Link>
             </div>
           </div>
@@ -218,19 +257,20 @@ export default function Dashboard() {
 
       {/* Floating Action Button (FAB) for Neural Chat Trigger */}
       <button
+        type="button"
         onClick={() => setIsChatOpen(!isChatOpen)}
-        className={`fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full btn-gel btn-gel-blue text-white shadow-[0_0_25px_rgba(14,165,233,0.45)] flex items-center justify-center group`}
+        className="fixed bottom-6 right-6 z-50 w-13 h-13 rounded-full bg-slate-900 dark:bg-zinc-900/95 text-white border border-slate-700 dark:border-white/15 hover:border-emerald-500/50 shadow-[0_12px_32px_rgba(0,0,0,0.45)] flex items-center justify-center group cursor-pointer transition-all hover:-translate-y-0.5"
         aria-label="Toggle Neural Chat"
       >
         <MessageSquare
-          size={22}
-          className={`transition-transform duration-500 ${isChatOpen ? 'rotate-180 scale-90' : 'group-hover:rotate-12'}`}
+          size={20}
+          className={`text-emerald-400 transition-transform duration-500 ${
+            isChatOpen ? 'rotate-180 scale-90' : 'group-hover:rotate-12'
+          }`}
         />
-        {/* Pulsing online status indicator */}
-        <span className="absolute top-0 right-0 w-3 h-3 bg-emerald-300 rounded-full border-2 border-background animate-pulse"></span>
+        <span className="absolute top-0.5 right-0.5 w-2.5 h-2.5 bg-emerald-400 rounded-full border-2 border-background animate-pulse" />
       </button>
 
-      {/* Dynamic Floating Chat Panel Overlay */}
       {isChatOpen && (
         <div className="fixed bottom-24 right-6 w-[360px] md:w-[400px] h-[550px] z-50 animate-in fade-in slide-in-from-bottom-5 duration-300">
           <ChatPanel onClose={() => setIsChatOpen(false)} />

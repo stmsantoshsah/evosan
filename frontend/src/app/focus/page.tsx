@@ -1,57 +1,69 @@
 'use client';
-import { useState, useEffect, useRef } from 'react';
-import { Play, Pause, Square, Volume2, VolumeX, ArrowLeft } from 'lucide-react';
+
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { Play, Pause, Square, Volume2, VolumeX, ArrowLeft, Shield } from 'lucide-react';
 import Link from 'next/link';
+import toast from 'react-hot-toast';
+
+interface WebkitWindow extends Window {
+  webkitAudioContext?: typeof AudioContext;
+}
 
 export default function FocusPage() {
   const [isActive, setIsActive] = useState(false);
-  const [duration, setDuration] = useState(25 * 60); // Default 25 mins
+  const [duration, setDuration] = useState(25 * 60);
   const [timeLeft, setTimeLeft] = useState(25 * 60);
   const [audioEnabled, setAudioEnabled] = useState(false);
   const [taskName, setTaskName] = useState('');
   const [volume, setVolume] = useState(0.5);
 
-  // Audio Context Refs
   const audioContextRef = useRef<AudioContext | null>(null);
   const gainNodeRef = useRef<GainNode | null>(null);
   const sourceNodeRef = useRef<AudioBufferSourceNode | null>(null);
 
-  // --- AUDIO ENGINE (Web Audio API) ---
   function initAudio() {
     if (!audioContextRef.current) {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      const win = window as WebkitWindow;
+      const AudioCtx = window.AudioContext || win.webkitAudioContext;
+      if (!AudioCtx) {
+        throw new Error('Web Audio API is not supported in this browser.');
+      }
       audioContextRef.current = new AudioCtx();
     }
     return audioContextRef.current;
   }
 
   function generateBrownNoise(ctx: AudioContext) {
-    const bufferSize = ctx.sampleRate * 2; // 2 seconds of noise
+    const bufferSize = ctx.sampleRate * 2;
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
     const data = buffer.getChannelData(0);
     let lastOut = 0;
 
-    // Generate Brown Noise (Integrate White Noise)
     for (let i = 0; i < bufferSize; i++) {
       const white = Math.random() * 2 - 1;
       lastOut = (lastOut + 0.02 * white) / 1.02;
-      data[i] = lastOut * 3.5; // Compensate for gain loss
+      data[i] = lastOut * 3.5;
     }
     return buffer;
   }
 
+  const stopAudio = useCallback(() => {
+    if (sourceNodeRef.current) {
+      sourceNodeRef.current.stop();
+      sourceNodeRef.current.disconnect();
+      sourceNodeRef.current = null;
+    }
+  }, []);
+
   function playAudio() {
     try {
       const ctx = initAudio();
-
-      // Create Gain Node (Volume)
       if (!gainNodeRef.current) {
         gainNodeRef.current = ctx.createGain();
         gainNodeRef.current.connect(ctx.destination);
       }
       gainNodeRef.current.gain.value = volume;
 
-      // Create Source
       const buffer = generateBrownNoise(ctx);
       const source = ctx.createBufferSource();
       source.buffer = buffer;
@@ -62,15 +74,7 @@ export default function FocusPage() {
       sourceNodeRef.current = source;
     } catch (error) {
       console.error('Audio generation failed:', error);
-      alert('Audio Error: ' + error);
-    }
-  }
-
-  function stopAudio() {
-    if (sourceNodeRef.current) {
-      sourceNodeRef.current.stop();
-      sourceNodeRef.current.disconnect();
-      sourceNodeRef.current = null;
+      toast.error('Unable to initialize brown noise generator.');
     }
   }
 
@@ -83,61 +87,61 @@ export default function FocusPage() {
     setAudioEnabled(!audioEnabled);
   }
 
-  // Handle Session Complete
-  async function handleSessionComplete() {
+  const handleSessionComplete = useCallback(async () => {
     setIsActive(false);
     stopAudio();
     setAudioEnabled(false);
 
     try {
-      // Log Session
       await fetch('/api/gamification', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          duration: duration,
+          duration,
           taskName: taskName || 'Deep Work Protocol',
         }),
       });
-      alert('SESSION COMPLETE. DATA UPLOADED. +50 XP AWARDED.');
+      toast.success('Focus session complete. +50 XP awarded.');
     } catch (error) {
       console.error(error);
-      alert('SESSION COMPLETE. UPLOAD FAILED.');
+      toast.error('Session finished, but telemetry upload failed.');
     }
-  }
+  }, [duration, stopAudio, taskName]);
 
-  // Initialize Timer on Duration Change
   useEffect(() => {
     if (!isActive) {
       setTimeLeft(duration);
     }
   }, [duration, isActive]);
 
-  // Timer Logic
   useEffect(() => {
-    let interval: NodeJS.Timeout;
+    let interval: ReturnType<typeof setInterval> | undefined;
 
     if (isActive && timeLeft > 0) {
       interval = setInterval(() => {
         setTimeLeft((prev) => prev - 1);
       }, 1000);
     } else if (timeLeft === 0 && isActive) {
-      // SESSION COMPLETE
       handleSessionComplete();
     }
 
-    return () => clearInterval(interval);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isActive, timeLeft]);
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [isActive, timeLeft, handleSessionComplete]);
 
-  // Handle Volume Change
   useEffect(() => {
     if (gainNodeRef.current) {
       gainNodeRef.current.gain.value = volume;
     }
   }, [volume]);
 
-  // Formatting
+  useEffect(() => {
+    return () => {
+      stopAudio();
+    };
+  }, [stopAudio]);
+
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
@@ -145,27 +149,24 @@ export default function FocusPage() {
   };
 
   const durationOptions = [15, 25, 45, 60, 90];
+  const elapsedPct = duration > 0 ? Math.round(((duration - timeLeft) / duration) * 100) : 0;
 
   return (
-    <div className="min-h-screen bg-black flex flex-col items-center justify-center relative overflow-hidden text-gray-300 font-mono">
-      {/* Background Pulse */}
-      {isActive && (
-        <div className="absolute inset-0 bg-teal-900/10 animate-pulse pointer-events-none" />
-      )}
-
-      {/* Top Navigation */}
-      <div className="absolute top-0 left-0 w-full p-6 flex justify-between items-center z-10">
+    <div className="w-full max-w-[1600px] mx-auto min-h-[calc(100vh-5rem)] flex flex-col justify-between gap-8 pb-6 relative">
+      {/* TOP NAVIGATION BAR */}
+      <div className="evosan-glass-card rounded-2xl p-4 md:px-6 flex flex-wrap justify-between items-center gap-4">
         <Link
-          href="/"
-          className="hover:text-white flex items-center gap-2 text-sm transition-colors"
+          href="/operations"
+          className="inline-flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-zinc-100 transition-colors"
         >
-          <ArrowLeft size={16} /> EXIT TERMINAL
+          <ArrowLeft size={15} /> Exit Focus Terminal
         </Link>
 
-        {/* Audio Controls */}
         <div className="flex items-center gap-4">
-          <div className="hidden md:flex items-center gap-2">
-            <span className="text-xs text-gray-600">GAIN</span>
+          <div className="hidden sm:flex items-center gap-2.5">
+            <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-slate-400 dark:text-zinc-500">
+              Gain
+            </span>
             <input
               type="range"
               min="0"
@@ -173,104 +174,134 @@ export default function FocusPage() {
               step="0.01"
               value={volume}
               onChange={(e) => setVolume(parseFloat(e.target.value))}
-              className="w-20 h-1 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-teal-600"
+              className="w-24 h-1.5 bg-slate-200 dark:bg-white/[0.1] rounded-lg appearance-none cursor-pointer accent-emerald-500"
             />
           </div>
+
           <button
+            type="button"
             onClick={toggleAudio}
-            className={`flex items-center gap-2 px-3 py-1 rounded border transition-all ${audioEnabled ? 'bg-teal-900/30 border-teal-500 text-teal-400' : 'border-gray-800 text-gray-500'}`}
+            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl border text-xs font-mono transition-all cursor-pointer ${
+              audioEnabled
+                ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
+                : 'border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-white/[0.03] text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'
+            }`}
           >
-            {audioEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
-            <span className="text-xs hidden md:inline">NEURAL_NOISE</span>
+            {audioEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
+            <span>Brown Noise</span>
           </button>
         </div>
       </div>
 
-      {/* MAIN INTERFACE */}
-      <div className="z-10 text-center space-y-8 max-w-2xl w-full px-4">
-        {/* Task Input */}
-        <div className="relative">
-          <input
-            value={taskName}
-            onChange={(e) => setTaskName(e.target.value)}
-            placeholder="ENTER OBJECTIVE..."
-            disabled={isActive}
-            className="bg-transparent border-b-2 border-gray-800 text-center text-xl md:text-3xl font-bold text-gray-200 w-full py-4 focus:outline-none focus:border-teal-500 transition-colors disabled:border-transparent placeholder:text-gray-700 font-mono"
-          />
-          {isActive && (
-            <div className="text-teal-500 text-xs mt-2 animate-pulse">
-              SYSTEM LOCKED • RECORDING XP
-            </div>
-          )}
-        </div>
-
-        {/* Timer Display */}
+      {/* CENTERED FOCUS CHAMBER */}
+      <div className="flex-1 flex items-center justify-center">
         <div
-          className={`text-[120px] md:text-[180px] font-bold leading-none tracking-tighter transition-all ${isActive ? 'text-white drop-shadow-[0_0_15px_rgba(20,184,166,0.5)]' : 'text-gray-800'}`}
+          className={`evosan-glass-card rounded-3xl p-8 md:p-14 w-full max-w-3xl text-center space-y-8 relative overflow-hidden ${
+            isActive ? 'ring-1 ring-emerald-500/35' : ''
+          }`}
         >
-          {formatTime(timeLeft)}
-        </div>
-
-        {/* Duration Selection (Only visible when paused) */}
-        {!isActive && (
-          <div className="flex justify-center gap-4 mb-8">
-            {durationOptions.map((mins) => (
-              <button
-                key={mins}
-                onClick={() => setDuration(mins * 60)}
-                className={`px-4 py-2 text-sm rounded border transition-all ${duration === mins * 60 ? 'border-teal-500 text-teal-400 bg-teal-950/30' : 'border-gray-800 text-gray-600 hover:border-gray-600'}`}
-              >
-                {mins}M
-              </button>
-            ))}
+          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-[10px] font-mono uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-300">
+            <Shield size={12} />
+            {isActive ? 'Session Locked · Recording XP' : 'Deep Work Chamber'}
           </div>
-        )}
 
-        {/* Primary Controls */}
-        <div className="flex justify-center gap-6">
-          {!isActive ? (
-            <button
-              onClick={() => {
-                setIsActive(true);
-                if (!audioEnabled) toggleAudio();
-              }}
-              className="group relative px-8 py-4 bg-teal-600 hover:bg-teal-500 text-black font-bold text-xl rounded-xl transition-all hover:scale-105 flex items-center gap-3 shadow-[0_0_20px_rgba(20,184,166,0.3)]"
+          <div>
+            <input
+              value={taskName}
+              onChange={(e) => setTaskName(e.target.value)}
+              placeholder="Enter primary objective..."
+              disabled={isActive}
+              className="w-full bg-transparent border-b border-slate-200 dark:border-white/[0.1] text-center font-serif text-2xl md:text-3xl font-semibold text-slate-900 dark:text-zinc-100 py-3 focus:outline-none focus:border-emerald-500/50 transition-colors disabled:border-transparent placeholder:text-slate-300 dark:placeholder:text-zinc-600"
+            />
+          </div>
+
+          <div className="space-y-4">
+            <div
+              className={`font-mono text-7xl sm:text-8xl md:text-[132px] font-bold leading-none tracking-tight tabular-nums transition-colors ${
+                isActive
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-slate-900 dark:text-zinc-100'
+              }`}
             >
-              <Play fill="black" size={24} /> INITIATE FOCUS
-            </button>
-          ) : (
-            <div className="flex gap-4">
-              <button
-                onClick={() => setIsActive(false)}
-                className="px-8 py-4 bg-gray-900 border border-gray-700 hover:border-white text-white font-bold text-xl rounded-xl transition-all flex items-center gap-3"
-              >
-                <Pause size={24} /> PAUSE
-              </button>
-              <button
-                onClick={() => {
-                  setIsActive(false);
-                  setTimeLeft(duration);
-                  stopAudio();
-                  setAudioEnabled(false);
-                }}
-                className="px-8 py-4 bg-red-900/10 border border-red-900/50 text-red-500 font-bold text-xl rounded-xl transition-all hover:bg-red-900/20 flex items-center gap-3"
-              >
-                <Square fill="currentColor" size={18} /> ABORT
-              </button>
+              {formatTime(timeLeft)}
+            </div>
+
+            <div className="max-w-md mx-auto h-1.5 rounded-full bg-slate-200 dark:bg-white/[0.07] overflow-hidden">
+              <div
+                className="h-full rounded-full bg-emerald-500 transition-all duration-700"
+                style={{ width: `${elapsedPct}%` }}
+              />
+            </div>
+          </div>
+
+          {!isActive && (
+            <div className="flex flex-wrap justify-center gap-2.5">
+              {durationOptions.map((mins) => (
+                <button
+                  key={mins}
+                  type="button"
+                  onClick={() => setDuration(mins * 60)}
+                  className={`px-4 py-2 text-xs font-mono font-semibold rounded-xl border transition-all cursor-pointer ${
+                    duration === mins * 60
+                      ? 'border-emerald-500/40 text-emerald-700 dark:text-emerald-300 bg-emerald-500/10'
+                      : 'border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-white/[0.03] text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'
+                  }`}
+                >
+                  {mins}m
+                </button>
+              ))}
             </div>
           )}
+
+          <div className="flex justify-center gap-4 pt-2">
+            {!isActive ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsActive(true);
+                  if (!audioEnabled) toggleAudio();
+                }}
+                className="evosan-cta-btn rounded-2xl px-8 py-4 text-sm font-semibold tracking-wide flex items-center gap-3 cursor-pointer"
+              >
+                <Play fill="currentColor" size={18} />
+                Initiate Focus
+              </button>
+            ) : (
+              <div className="flex flex-wrap justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setIsActive(false)}
+                  className="rounded-2xl border border-slate-200 dark:border-white/[0.12] bg-white dark:bg-white/[0.06] hover:bg-slate-100 dark:hover:bg-white/[0.1] px-7 py-3.5 text-sm font-semibold text-slate-900 dark:text-zinc-100 flex items-center gap-2.5 transition-colors cursor-pointer"
+                >
+                  <Pause size={18} /> Pause
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsActive(false);
+                    setTimeLeft(duration);
+                    stopAudio();
+                    setAudioEnabled(false);
+                  }}
+                  className="rounded-2xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 px-7 py-3.5 text-sm font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-2.5 transition-colors cursor-pointer"
+                >
+                  <Square fill="currentColor" size={14} /> Abort
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Info Footer */}
-      <div className="absolute bottom-12 text-gray-700 text-xs flex gap-8">
+      {/* FOOTER TELEMETRY */}
+      <div className="flex flex-wrap items-center justify-center gap-6 text-[11px] font-mono uppercase tracking-[0.16em] text-slate-400 dark:text-zinc-500">
         <div>
-          MODULE: <span className="text-teal-600">BROWN_NOISE_GEN_V1</span>
+          Module: <span className="text-cyan-600 dark:text-cyan-400">Brown Noise Gen v1</span>
         </div>
         <div>
-          STATUS:{' '}
-          <span className={isActive ? 'text-green-500' : 'text-yellow-600'}>
-            {isActive ? 'ACTIVE' : 'STANDBY'}
+          Status:{' '}
+          <span className={isActive ? 'text-emerald-500 font-semibold' : 'text-slate-600 dark:text-zinc-300'}>
+            {isActive ? 'Active' : 'Standby'}
           </span>
         </div>
       </div>
