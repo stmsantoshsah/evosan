@@ -21,7 +21,9 @@ export default function HUD({ habitsDone, totalHabits, lastMood, streak, waterIn
       {/* Card 1: Protocol */}
       <div
         className={`btn-plush-base btn-plush-beige p-4 rounded-2xl w-full text-left transition-all duration-500 cursor-default flex flex-col justify-between ${
-          isProtocolComplete ? 'border border-primary/30 shadow-md' : 'border border-border/20 shadow-sm'
+          isProtocolComplete
+            ? 'border border-primary/30 shadow-md'
+            : 'border border-border/20 shadow-sm'
         }`}
       >
         <div className="w-full relative z-10">
@@ -34,9 +36,7 @@ export default function HUD({ habitsDone, totalHabits, lastMood, streak, waterIn
             </span>
           </div>
           <div className="flex items-end gap-1 pl-1">
-            <span className="text-2xl font-bold text-foreground tracking-tight">
-              {habitsDone}
-            </span>
+            <span className="text-2xl font-bold text-foreground tracking-tight">{habitsDone}</span>
             <span className="text-muted-foreground mb-0.5 text-sm font-medium">
               / {totalHabits}
             </span>
@@ -53,7 +53,9 @@ export default function HUD({ habitsDone, totalHabits, lastMood, streak, waterIn
       {/* Card 2: Mental State */}
       <div
         className={`btn-plush-base btn-plush-beige p-4 rounded-2xl w-full text-left transition-all duration-500 cursor-default flex flex-col justify-between ${
-          isMentalExcellent ? 'border border-secondary/30 shadow-md' : 'border border-border/20 shadow-sm'
+          isMentalExcellent
+            ? 'border border-secondary/30 shadow-md'
+            : 'border border-border/20 shadow-sm'
         }`}
       >
         <div className="w-full relative z-10">
@@ -66,19 +68,17 @@ export default function HUD({ habitsDone, totalHabits, lastMood, streak, waterIn
             </span>
           </div>
           <div className="flex items-end gap-1 pl-1">
-            <span className="text-2xl font-bold text-foreground tracking-tight">
-              {lastMood}
-            </span>
-            <span className="text-muted-foreground mb-0.5 text-sm font-medium">
-              / 10
-            </span>
+            <span className="text-2xl font-bold text-foreground tracking-tight">{lastMood}</span>
+            <span className="text-muted-foreground mb-0.5 text-sm font-medium">/ 10</span>
           </div>
           <div className="flex gap-0.5 mt-3">
             {[...Array(10)].map((_, i) => (
               <div
                 key={i}
                 className={`h-1.5 flex-1 rounded-full transition-all duration-500 ${
-                  i < lastMood ? 'bg-secondary shadow-[0_0_8px_rgba(6,182,212,0.3)]' : 'bg-muted/60 dark:bg-zinc-950/40'
+                  i < lastMood
+                    ? 'bg-secondary shadow-[0_0_8px_rgba(6,182,212,0.3)]'
+                    : 'bg-muted/60 dark:bg-zinc-950/40'
                 }`}
               ></div>
             ))}
@@ -102,12 +102,8 @@ export default function HUD({ habitsDone, totalHabits, lastMood, streak, waterIn
             </span>
           </div>
           <div className="flex items-end gap-1 pl-1">
-            <span className="text-2xl font-bold text-foreground tracking-tight">
-              {streak}
-            </span>
-            <span className="text-muted-foreground mb-0.5 text-sm font-medium">
-              days
-            </span>
+            <span className="text-2xl font-bold text-foreground tracking-tight">{streak}</span>
+            <span className="text-muted-foreground mb-0.5 text-sm font-medium">days</span>
           </div>
           <div className="w-full bg-muted/60 dark:bg-zinc-950/40 h-1.5 mt-3 rounded-full overflow-hidden shadow-inner">
             <div
@@ -121,7 +117,9 @@ export default function HUD({ habitsDone, totalHabits, lastMood, streak, waterIn
       {/* Card 4: Biological Input (Water) */}
       <div
         className={`btn-plush-base btn-plush-beige p-4 rounded-2xl w-full text-left transition-all duration-500 cursor-default flex flex-col justify-between ${
-          isWaterComplete ? 'border border-blue-500/30 shadow-md' : 'border border-border/20 shadow-sm'
+          isWaterComplete
+            ? 'border border-blue-500/30 shadow-md'
+            : 'border border-border/20 shadow-sm'
         }`}
       >
         <div className="w-full relative z-10">
@@ -137,9 +135,7 @@ export default function HUD({ habitsDone, totalHabits, lastMood, streak, waterIn
             <span className="text-2xl font-bold text-foreground tracking-tight">
               {waterIntake.toFixed(1)}
             </span>
-            <span className="text-muted-foreground mb-0.5 text-sm font-medium">
-              / 3.0 L
-            </span>
+            <span className="text-muted-foreground mb-0.5 text-sm font-medium">/ 3.0 L</span>
           </div>
           <div className="w-full bg-muted/60 dark:bg-zinc-950/40 h-1.5 mt-3 rounded-full overflow-hidden shadow-inner">
             <div

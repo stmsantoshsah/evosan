@@ -1,11 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   Award,
   Plus,
   Terminal,
-  FileText,
   Trash2,
   Copy,
   Check,
@@ -13,13 +12,10 @@ import {
   Sparkles,
   Calendar,
   Briefcase,
-  Code,
   Activity,
   ChevronDown,
   ChevronUp,
-  X,
-  CheckCircle2,
-  AlertCircle
+  AlertCircle,
 } from 'lucide-react';
 import toast, { Toaster } from 'react-hot-toast';
 
@@ -36,7 +32,7 @@ interface BragEntry {
 export default function BragLogPage() {
   const [entries, setEntries] = useState<BragEntry[]>([]);
   const [activeTab, setActiveTab] = useState<'manual' | 'git'>('manual');
-  
+
   // Manual form state
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -57,19 +53,26 @@ export default function BragLogPage() {
   const [endDate, setEndDate] = useState(
     new Date(new Date().getFullYear(), 11, 31).toISOString().split('T')[0] // Dec 31st of current year
   );
-  const [appraisalCategory, setAppraisalCategory] = useState<'Regular Work' | 'Side Project' | 'All'>('Regular Work');
+  const [appraisalCategory, setAppraisalCategory] = useState<
+    'Regular Work' | 'Side Project' | 'All'
+  >('Regular Work');
   const [isSynthesizing, setIsSynthesizing] = useState(false);
   const [synthesizedText, setSynthesizedText] = useState('');
-  
+
   // UI filter for achievements list
-  const [filterCategory, setFilterCategory] = useState<'All' | 'Regular Work' | 'Side Project'>('All');
+  const [filterCategory, setFilterCategory] = useState<'All' | 'Regular Work' | 'Side Project'>(
+    'All'
+  );
   const [copiedAppraisal, setCopiedAppraisal] = useState(false);
   const [expandedEntry, setExpandedEntry] = useState<string | null>(null);
 
-  const backendUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
+  const backendUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000').replace(
+    /\/$/,
+    ''
+  );
 
   // Fetch entries on load
-  const fetchEntries = async () => {
+  const fetchEntries = useCallback(async () => {
     try {
       const res = await fetch(`${backendUrl}/brag-log/`);
       if (res.ok) {
@@ -82,11 +85,11 @@ export default function BragLogPage() {
       console.error(err);
       toast.error('Backend connection offline. Showing local state.');
     }
-  };
+  }, [backendUrl]);
 
   useEffect(() => {
     fetchEntries();
-  }, []);
+  }, [fetchEntries]);
 
   // Handle manual submit
   const handleManualSubmit = async (e: React.FormEvent) => {
@@ -102,7 +105,7 @@ export default function BragLogPage() {
       project_name: projectName.trim(),
       category,
       date: new Date(date).toISOString(),
-      impact_metrics: impactMetrics.trim() || undefined
+      impact_metrics: impactMetrics.trim() || undefined,
     };
 
     const loadingToast = toast.loading('Saving achievement...');
@@ -110,7 +113,7 @@ export default function BragLogPage() {
       const res = await fetch(`${backendUrl}/brag-log/`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
       });
 
       if (res.ok) {
@@ -137,7 +140,7 @@ export default function BragLogPage() {
 
     try {
       const res = await fetch(`${backendUrl}/brag-log/${id}`, {
-        method: 'DELETE'
+        method: 'DELETE',
       });
 
       if (res.ok) {
@@ -166,15 +169,19 @@ export default function BragLogPage() {
       const res = await fetch(`${backendUrl}/brag-log/parse-git`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ git_log: gitLogInput })
+        body: JSON.stringify({ git_log: gitLogInput }),
       });
 
       if (res.ok) {
         const data = await res.json();
         setExtractedEntries(data.entries || []);
-        toast.success(`Successfully extracted ${data.entries?.length || 0} achievements!`, { id: parseToast });
+        toast.success(`Successfully extracted ${data.entries?.length || 0} achievements!`, {
+          id: parseToast,
+        });
       } else {
-        toast.error('Failed to extract git logs. Check backend configurations.', { id: parseToast });
+        toast.error('Failed to extract git logs. Check backend configurations.', {
+          id: parseToast,
+        });
       }
     } catch (err) {
       console.error(err);
@@ -190,7 +197,7 @@ export default function BragLogPage() {
       const res = await fetch(`${backendUrl}/brag-log/`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(extracted)
+        body: JSON.stringify(extracted),
       });
 
       if (res.ok) {
@@ -218,8 +225,8 @@ export default function BragLogPage() {
         body: JSON.stringify({
           start_date: new Date(startDate).toISOString(),
           end_date: new Date(endDate).toISOString(),
-          category: appraisalCategory === 'All' ? null : appraisalCategory
-        })
+          category: appraisalCategory === 'All' ? null : appraisalCategory,
+        }),
       });
 
       if (res.ok) {
@@ -275,7 +282,6 @@ export default function BragLogPage() {
     <main className="min-h-screen pl-0 md:pl-64 bg-background transition-colors duration-300">
       <Toaster position="top-right" />
       <div className="max-w-7xl mx-auto p-4 md:p-8 space-y-6 pt-16 md:pt-8">
-        
         {/* Header Bar */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border/40 pb-5">
           <div>
@@ -284,33 +290,42 @@ export default function BragLogPage() {
               Brag Log & Appraisal Planner
             </h1>
             <p className="text-xs md:text-sm text-muted-foreground mt-1">
-              Document your weekly impact, isolate freelancing, and compile executive-ready performance reviews.
+              Document your weekly impact, isolate freelancing, and compile executive-ready
+              performance reviews.
             </p>
           </div>
-          
+
           {/* Quick HUD Metrics */}
           <div className="grid grid-cols-3 gap-3 md:w-auto">
             <div className="btn-plush-base btn-plush-beige px-4 py-2 text-center flex flex-col justify-center min-w-[85px] border border-border/20 cursor-default">
               <span className="text-base md:text-lg font-bold text-foreground">{totalCount}</span>
-              <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-mono">Total Logs</span>
+              <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-mono">
+                Total Logs
+              </span>
             </div>
             <div className="btn-plush-base btn-plush-blue px-4 py-2 text-center flex flex-col justify-center min-w-[85px] border border-sky-400/10 cursor-default">
-              <span className="text-base md:text-lg font-bold text-sky-800 dark:text-sky-200">{regularCount}</span>
-              <span className="text-[9px] uppercase tracking-wider text-sky-600/80 dark:text-sky-300/80 font-mono">Company</span>
+              <span className="text-base md:text-lg font-bold text-sky-800 dark:text-sky-200">
+                {regularCount}
+              </span>
+              <span className="text-[9px] uppercase tracking-wider text-sky-600/80 dark:text-sky-300/80 font-mono">
+                Company
+              </span>
             </div>
             <div className="btn-plush-base btn-plush-beige px-4 py-2 text-center flex flex-col justify-center min-w-[85px] border border-border/20 cursor-default">
-              <span className="text-base md:text-lg font-bold text-emerald-600 dark:text-emerald-400">{sideCount}</span>
-              <span className="text-[9px] uppercase tracking-wider text-emerald-600/80 dark:text-emerald-400/80 font-mono">Side Gigs</span>
+              <span className="text-base md:text-lg font-bold text-emerald-600 dark:text-emerald-400">
+                {sideCount}
+              </span>
+              <span className="text-[9px] uppercase tracking-wider text-emerald-600/80 dark:text-emerald-400/80 font-mono">
+                Side Gigs
+              </span>
             </div>
           </div>
         </div>
 
         {/* Outer Split Columns */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          
           {/* LEFT COLUMN: LOGGING FORMS (12 cols on mobile, 5 cols on lg) */}
           <div className="lg:col-span-5 space-y-6">
-            
             {/* Skeuomorphic Tab Cards */}
             <div className="bg-card border border-border/40 rounded-2xl overflow-hidden shadow-md">
               <div className="flex border-b border-border/40 bg-muted/20">
@@ -339,12 +354,13 @@ export default function BragLogPage() {
               </div>
 
               <div className="p-5">
-                
                 {/* MANUAL LOGGING FORM */}
                 {activeTab === 'manual' && (
                   <form onSubmit={handleManualSubmit} className="space-y-4 font-sans">
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-muted-foreground font-mono">ACHIEVEMENT TITLE</label>
+                      <label className="text-xs font-bold text-muted-foreground font-mono">
+                        ACHIEVEMENT TITLE
+                      </label>
                       <input
                         type="text"
                         value={title}
@@ -356,7 +372,9 @@ export default function BragLogPage() {
 
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1.5">
-                        <label className="text-xs font-bold text-muted-foreground font-mono">PROJECT NAME</label>
+                        <label className="text-xs font-bold text-muted-foreground font-mono">
+                          PROJECT NAME
+                        </label>
                         <input
                           type="text"
                           value={projectName}
@@ -366,7 +384,9 @@ export default function BragLogPage() {
                         />
                       </div>
                       <div className="space-y-1.5">
-                        <label className="text-xs font-bold text-muted-foreground font-mono">CATEGORY</label>
+                        <label className="text-xs font-bold text-muted-foreground font-mono">
+                          CATEGORY
+                        </label>
                         <select
                           value={category}
                           onChange={(e) => setCategory(e.target.value as any)}
@@ -380,7 +400,9 @@ export default function BragLogPage() {
 
                     <div className="grid grid-cols-1 gap-3">
                       <div className="space-y-1.5">
-                        <label className="text-xs font-bold text-muted-foreground font-mono">DATE COMPLETED</label>
+                        <label className="text-xs font-bold text-muted-foreground font-mono">
+                          DATE COMPLETED
+                        </label>
                         <div className="relative">
                           <input
                             type="date"
@@ -393,7 +415,9 @@ export default function BragLogPage() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-muted-foreground font-mono">IMPACT METRICS (OPTIONAL)</label>
+                      <label className="text-xs font-bold text-muted-foreground font-mono">
+                        IMPACT METRICS (OPTIONAL)
+                      </label>
                       <input
                         type="text"
                         value={impactMetrics}
@@ -404,7 +428,9 @@ export default function BragLogPage() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-muted-foreground font-mono">DETAILED DESCRIPTION</label>
+                      <label className="text-xs font-bold text-muted-foreground font-mono">
+                        DETAILED DESCRIPTION
+                      </label>
                       <textarea
                         rows={4}
                         value={description}
@@ -430,12 +456,16 @@ export default function BragLogPage() {
                     <div className="bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 p-3 rounded-xl flex gap-2">
                       <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
                       <div className="text-[11px] leading-relaxed">
-                        <strong>Git Commit Parsing</strong>: Paste output of <code>git log -n 5 --oneline</code> or full commit hashes below. AI will isolate the features, write descriptions, and prepare preview draft cards.
+                        <strong>Git Commit Parsing</strong>: Paste output of{' '}
+                        <code>git log -n 5 --oneline</code> or full commit hashes below. AI will
+                        isolate the features, write descriptions, and prepare preview draft cards.
                       </div>
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-muted-foreground font-mono">PASTE RAW GIT LOGS</label>
+                      <label className="text-xs font-bold text-muted-foreground font-mono">
+                        PASTE RAW GIT LOGS
+                      </label>
                       <textarea
                         rows={6}
                         value={gitLogInput}
@@ -458,7 +488,9 @@ export default function BragLogPage() {
                     {extractedEntries.length > 0 && (
                       <div className="pt-4 border-t border-border/40 space-y-4">
                         <div className="flex items-center justify-between">
-                          <h3 className="text-xs font-bold text-foreground font-mono uppercase">Extracted Drafts ({extractedEntries.length})</h3>
+                          <h3 className="text-xs font-bold text-foreground font-mono uppercase">
+                            Extracted Drafts ({extractedEntries.length})
+                          </h3>
                           <button
                             onClick={() => setExtractedEntries([])}
                             className="text-[10px] text-rose-500 hover:underline font-bold"
@@ -469,13 +501,18 @@ export default function BragLogPage() {
 
                         <div className="space-y-3 max-h-[300px] overflow-y-auto pr-1">
                           {extractedEntries.map((draft, idx) => (
-                            <div key={idx} className="bg-muted/40 border border-border/30 rounded-xl p-3.5 space-y-2 text-left relative group">
+                            <div
+                              key={idx}
+                              className="bg-muted/40 border border-border/30 rounded-xl p-3.5 space-y-2 text-left relative group"
+                            >
                               <div className="flex justify-between items-start gap-3">
                                 <div>
                                   <span className="text-[9px] bg-primary/10 text-primary border border-primary/20 px-1.5 py-0.5 rounded font-mono font-bold uppercase">
                                     {draft.category}
                                   </span>
-                                  <h4 className="text-xs font-bold text-foreground mt-1.5">{draft.title}</h4>
+                                  <h4 className="text-xs font-bold text-foreground mt-1.5">
+                                    {draft.title}
+                                  </h4>
                                 </div>
                                 <button
                                   onClick={() => handleSaveExtracted(draft, idx)}
@@ -485,11 +522,17 @@ export default function BragLogPage() {
                                   Save
                                 </button>
                               </div>
-                              <p className="text-[10px] text-muted-foreground leading-normal">{draft.description}</p>
+                              <p className="text-[10px] text-muted-foreground leading-normal">
+                                {draft.description}
+                              </p>
                               <div className="flex items-center gap-4 text-[9px] font-mono text-muted-foreground pt-1 border-t border-border/10">
-                                <span>Proj: <strong>{draft.project_name}</strong></span>
+                                <span>
+                                  Proj: <strong>{draft.project_name}</strong>
+                                </span>
                                 {draft.impact_metrics && (
-                                  <span className="text-emerald-500 font-bold">Metrics: {draft.impact_metrics}</span>
+                                  <span className="text-emerald-500 font-bold">
+                                    Metrics: {draft.impact_metrics}
+                                  </span>
                                 )}
                               </div>
                             </div>
@@ -499,15 +542,12 @@ export default function BragLogPage() {
                     )}
                   </div>
                 )}
-
               </div>
             </div>
-
           </div>
 
           {/* RIGHT COLUMN: APPRAISAL PLANNER & SYNTHESIZER (7 cols on lg) */}
           <div className="lg:col-span-7 space-y-6">
-            
             {/* Synthesizer Control HUD */}
             <div className="bg-card border border-border/40 rounded-2xl p-5 shadow-md space-y-4">
               <h2 className="text-sm font-extrabold tracking-tight text-foreground flex items-center gap-1.5 uppercase font-mono">
@@ -517,7 +557,9 @@ export default function BragLogPage() {
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 font-sans">
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-muted-foreground font-mono">START DATE</label>
+                  <label className="text-[10px] font-bold text-muted-foreground font-mono">
+                    START DATE
+                  </label>
                   <input
                     type="date"
                     value={startDate}
@@ -526,7 +568,9 @@ export default function BragLogPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-muted-foreground font-mono">END DATE</label>
+                  <label className="text-[10px] font-bold text-muted-foreground font-mono">
+                    END DATE
+                  </label>
                   <input
                     type="date"
                     value={endDate}
@@ -535,7 +579,9 @@ export default function BragLogPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-muted-foreground font-mono">SCOPE FILTER</label>
+                  <label className="text-[10px] font-bold text-muted-foreground font-mono">
+                    SCOPE FILTER
+                  </label>
                   <select
                     value={appraisalCategory}
                     onChange={(e) => setAppraisalCategory(e.target.value as any)}
@@ -554,21 +600,29 @@ export default function BragLogPage() {
                 className="btn-gel btn-gel-green w-full py-4 text-xs md:text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-40"
               >
                 <Sparkles size={16} className={isSynthesizing ? 'animate-spin' : ''} />
-                {isSynthesizing ? 'AI Compiling Performance Portfolios...' : 'Compile Appraisal Review'}
+                {isSynthesizing
+                  ? 'AI Compiling Performance Portfolios...'
+                  : 'Compile Appraisal Review'}
               </button>
 
               {/* Synthesized Output Display */}
               {synthesizedText && (
                 <div className="pt-4 border-t border-border/40 space-y-3 text-left">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-foreground font-mono uppercase tracking-wider">Generated Review Summary</span>
+                    <span className="text-[11px] font-bold text-foreground font-mono uppercase tracking-wider">
+                      Generated Review Summary
+                    </span>
                     <div className="flex gap-2">
                       <button
                         onClick={handleCopyClipboard}
                         className="btn-plush-base btn-plush-beige px-3 py-1.5 text-[10px] font-bold flex items-center gap-1 border border-border/35"
                         title="Copy markdown text to clipboard"
                       >
-                        {copiedAppraisal ? <Check size={11} className="text-emerald-500" /> : <Copy size={11} />}
+                        {copiedAppraisal ? (
+                          <Check size={11} className="text-emerald-500" />
+                        ) : (
+                          <Copy size={11} />
+                        )}
                         {copiedAppraisal ? 'Copied' : 'Copy'}
                       </button>
                       <button
@@ -583,22 +637,16 @@ export default function BragLogPage() {
                   </div>
 
                   <div className="bg-input border border-border/30 rounded-xl p-4 md:p-6 max-h-[450px] overflow-y-auto font-sans leading-relaxed text-xs md:text-sm text-foreground custom-scrollbar select-text">
-                    <div className="space-y-4 whitespace-pre-line font-sans">
-                      {synthesizedText}
-                    </div>
+                    <div className="space-y-4 whitespace-pre-line font-sans">{synthesizedText}</div>
                   </div>
                 </div>
               )}
-
             </div>
-
           </div>
-
         </div>
 
         {/* BOTTOM SECTION: TIMELINE OF LOGGED ACHIEVEMENTS (Full Width) */}
         <div className="bg-card border border-border/40 rounded-2xl p-5 shadow-md text-left">
-          
           {/* Header & Filter Controls */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-border/30 pb-4 mb-4">
             <div>
@@ -623,7 +671,11 @@ export default function BragLogPage() {
                       : 'btn-plush-beige border-border/30 text-muted-foreground'
                   }`}
                 >
-                  {cat === 'All' ? '🌐 All' : cat === 'Regular Work' ? '💼 Company' : '🚀 Side Gigs'}
+                  {cat === 'All'
+                    ? '🌐 All'
+                    : cat === 'Regular Work'
+                      ? '💼 Company'
+                      : '🚀 Side Gigs'}
                 </button>
               ))}
             </div>
@@ -633,18 +685,24 @@ export default function BragLogPage() {
           {filteredEntries.length === 0 ? (
             <div className="text-center py-12 border border-dashed border-border/40 rounded-xl bg-muted/10">
               <Activity className="w-10 h-10 text-muted-foreground/30 mx-auto mb-2 animate-pulse" />
-              <p className="text-xs md:text-sm text-muted-foreground font-sans">No achievements found in this filter.</p>
-              <p className="text-[10px] text-muted-foreground/80 mt-1 font-mono">Start adding manually or paste git logs above.</p>
+              <p className="text-xs md:text-sm text-muted-foreground font-sans">
+                No achievements found in this filter.
+              </p>
+              <p className="text-[10px] text-muted-foreground/80 mt-1 font-mono">
+                Start adding manually or paste git logs above.
+              </p>
             </div>
           ) : (
             <div className="space-y-4 max-h-[600px] overflow-y-auto pr-1 custom-scrollbar">
               {filteredEntries.map((entry) => {
                 const isExpanded = expandedEntry === entry.id;
-                const formattedDate = entry.date ? new Date(entry.date).toLocaleDateString(undefined, {
-                  year: 'numeric',
-                  month: 'short',
-                  day: 'numeric'
-                }) : 'No Date';
+                const formattedDate = entry.date
+                  ? new Date(entry.date).toLocaleDateString(undefined, {
+                      year: 'numeric',
+                      month: 'short',
+                      day: 'numeric',
+                    })
+                  : 'No Date';
 
                 return (
                   <div
@@ -653,16 +711,18 @@ export default function BragLogPage() {
                   >
                     {/* Collapsed Header Summary */}
                     <div
-                      onClick={() => setExpandedEntry(isExpanded ? null : (entry.id || null))}
+                      onClick={() => setExpandedEntry(isExpanded ? null : entry.id || null)}
                       className="p-4 flex items-center justify-between gap-4 cursor-pointer select-none"
                     >
                       <div className="flex-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className={`text-[9px] font-bold font-mono px-2 py-0.5 rounded border ${
-                            entry.category === 'Regular Work'
-                              ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20'
-                              : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
-                          }`}>
+                          <span
+                            className={`text-[9px] font-bold font-mono px-2 py-0.5 rounded border ${
+                              entry.category === 'Regular Work'
+                                ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20'
+                                : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                            }`}
+                          >
                             {entry.category === 'Regular Work' ? '💼 Company' : '🚀 Side Gig'}
                           </span>
                           <span className="text-[10px] font-bold text-muted-foreground font-mono bg-muted/40 border border-border/30 px-2 py-0.5 rounded">
@@ -673,8 +733,10 @@ export default function BragLogPage() {
                             {formattedDate}
                           </span>
                         </div>
-                        <h3 className="text-xs md:text-sm font-bold text-foreground mt-2 truncate">{entry.title}</h3>
-                        
+                        <h3 className="text-xs md:text-sm font-bold text-foreground mt-2 truncate">
+                          {entry.title}
+                        </h3>
+
                         {/* Short snippet of description */}
                         {!isExpanded && (
                           <p className="text-[11px] text-muted-foreground mt-1.5 truncate">
@@ -712,14 +774,18 @@ export default function BragLogPage() {
                     {isExpanded && (
                       <div className="px-4 pb-4 pt-2 border-t border-border/10 bg-muted/5 font-sans space-y-3">
                         <div className="space-y-1">
-                          <span className="text-[10px] font-bold text-muted-foreground font-mono uppercase tracking-wider">Detailed Scope & Tasks:</span>
+                          <span className="text-[10px] font-bold text-muted-foreground font-mono uppercase tracking-wider">
+                            Detailed Scope & Tasks:
+                          </span>
                           <p className="text-xs md:text-sm text-foreground/90 leading-relaxed font-sans">
                             {entry.description}
                           </p>
                         </div>
                         {entry.impact_metrics && (
                           <div className="space-y-1.5">
-                            <span className="text-[10px] font-bold text-muted-foreground font-mono uppercase tracking-wider">Quantifiable Business Impact:</span>
+                            <span className="text-[10px] font-bold text-muted-foreground font-mono uppercase tracking-wider">
+                              Quantifiable Business Impact:
+                            </span>
                             <div className="flex">
                               <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1 rounded-lg">
                                 📈 {entry.impact_metrics}
@@ -734,9 +800,7 @@ export default function BragLogPage() {
               })}
             </div>
           )}
-
         </div>
-
       </div>
     </main>
   );

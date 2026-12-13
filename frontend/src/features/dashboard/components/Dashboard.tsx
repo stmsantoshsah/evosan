@@ -196,13 +196,19 @@ export default function Dashboard() {
               <Link href="/health" className="mb-2 block">
                 <button className="btn-plush-base btn-plush-beige w-full text-left px-4 py-2.5 text-xs transition-colors border border-border/20 shadow-sm flex items-center justify-between group">
                   <span>Open Workout Planner</span>
-                  <ArrowUpRight size={12} className="opacity-60 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                  <ArrowUpRight
+                    size={12}
+                    className="opacity-60 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"
+                  />
                 </button>
               </Link>
               <Link href="/settings" className="block">
                 <button className="btn-plush-base btn-plush-beige w-full text-left px-4 py-2.5 text-xs transition-colors border border-border/20 shadow-sm flex items-center justify-between group">
                   <span>System Settings</span>
-                  <ArrowUpRight size={12} className="opacity-60 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                  <ArrowUpRight
+                    size={12}
+                    className="opacity-60 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"
+                  />
                 </button>
               </Link>
             </div>

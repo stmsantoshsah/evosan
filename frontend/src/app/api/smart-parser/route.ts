@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import Groq from 'groq-sdk';
 import dbConnect from '@/lib/db';
 
-
 const SYSTEM_PROMPT = `
 You are an AI assistant that extracts health data from text.
 Extract the following fields into a strict JSON format:
