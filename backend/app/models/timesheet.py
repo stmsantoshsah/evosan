@@ -1,6 +1,8 @@
 # backend/app/models/timesheet.py
 from datetime import datetime
+
 from pydantic import BaseModel, Field
+
 
 class TimesheetRecord(BaseModel):
     date: str = Field(..., description="ISO format date string (YYYY-MM-DD)")

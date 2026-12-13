@@ -1,9 +1,10 @@
 # backend/app/api/brag_log.py
-from datetime import datetime
-from fastapi import APIRouter, status, HTTPException
-from pydantic import BaseModel
-from bson.objectid import ObjectId
 import json
+from datetime import datetime
+
+from bson.objectid import ObjectId
+from fastapi import APIRouter, HTTPException, status
+from pydantic import BaseModel
 
 from app.db.database import db
 from app.models.brag_log import BragEntry
@@ -29,10 +30,10 @@ async def get_brag_entries(category: str | None = None):
     query = {}
     if category:
         query["category"] = category
-    
+
     entries_cursor = db.client["evosan_db"]["brag_entries"].find(query).sort("date", -1)
     entries = await entries_cursor.to_list(length=1000)
-    
+
     results = []
     for entry in entries:
         results.append({
@@ -55,17 +56,18 @@ async def delete_brag_entry(entry_id: str):
             raise HTTPException(status_code=404, detail="Entry not found")
         return {"message": "Brag entry deleted successfully"}
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Invalid ID format or error: {str(e)}")
+        raise HTTPException(status_code=400, detail=f"Invalid ID format or error: {str(e)}") from e
 
 @router.post("/synthesize")
 async def synthesize_appraisal(req: SynthesizeRequest):
     from groq import AsyncGroq
+
     from app.core.config import settings
 
     query = {}
     if req.category:
         query["category"] = req.category
-    
+
     # Date filtering
     date_filter = {}
     if req.start_date:
@@ -78,7 +80,7 @@ async def synthesize_appraisal(req: SynthesizeRequest):
             date_filter["$lte"] = datetime.fromisoformat(req.end_date)
         except ValueError:
             pass
-            
+
     if date_filter:
         query["date"] = date_filter
 
@@ -116,7 +118,7 @@ Provide:
    - A professional, fluid summary of the engineer's contributions, overall business impact, and strategic ownership.
    - Group achievements by project or architecture component where logical.
    - Use strong action verbs (e.g., Architected, Optimized, Consolidated, Led, Unlocked).
-   
+
 2. **PART 2: Structured Self-Appraisal Form**:
    - **Key Deliverables & Milestones**: Bullet points of major releases, speed improvements, database structures, or code shipping. Focus on *quantifiable metrics* where available.
    - **Technical Strengths & Competencies**: Specific architectural and programming capabilities demonstrated by these logs.
@@ -138,11 +140,12 @@ Write this cleanly in Markdown with dividers. Ensure all metrics are highlighted
         synthesis = completion.choices[0].message.content
         return {"synthesis": synthesis}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"LLM Synthesis Error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"LLM Synthesis Error: {str(e)}") from e
 
 @router.post("/parse-git")
 async def parse_git_logs(req: GitLogParseRequest):
     from groq import AsyncGroq
+
     from app.core.config import settings
 
     if not req.git_log.strip():
@@ -157,7 +160,7 @@ The user has pasted the following raw stdout output of a Git command (like `git 
 ---
 
 === MISSION ===
-Analyze the commit history and extract individual achievements, features built, bugs fixed, or performance optimizations. 
+Analyze the commit history and extract individual achievements, features built, bugs fixed, or performance optimizations.
 Construct a list of structured brag items. For each brag item, extract:
 1. A concise, professional **title** (e.g. "Implemented dynamic state management for habits") instead of raw commit messages.
 2. A detailed **description** explaining *what* was done and *why* it matters.
@@ -193,7 +196,7 @@ Example Schema:
             max_tokens=1000,
             temperature=0.1,
         )
-        
+
         raw_content = completion.choices[0].message.content.strip()
         # Clean up any accidental markdown block formatting if the LLM outputted them anyway
         if raw_content.startswith("```"):
@@ -212,8 +215,8 @@ Example Schema:
         return {"entries": parsed_json}
     except json.JSONDecodeError as jde:
         raise HTTPException(
-            status_code=500, 
+            status_code=500,
             detail=f"Failed to parse LLM response as JSON. Raw response: {raw_content[:200]}..."
-        )
+        ) from jde
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"LLM Git Parsing Error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"LLM Git Parsing Error: {str(e)}") from e

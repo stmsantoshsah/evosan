@@ -1,10 +1,11 @@
 import asyncio
-from motor.motor_asyncio import AsyncIOMotorClient
 import sys
-import os
+
+from motor.motor_asyncio import AsyncIOMotorClient
 
 sys.path.append(r"d:\santosh\evosan\backend")
 from app.core.config import settings
+
 
 async def clear():
     client = AsyncIOMotorClient(settings.MONGODB_URL)

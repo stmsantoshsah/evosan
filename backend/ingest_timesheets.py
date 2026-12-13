@@ -1,36 +1,38 @@
 import asyncio
-import io
 import json
-import pandas as pd
-from datetime import datetime
-from groq import AsyncGroq
-from motor.motor_asyncio import AsyncIOMotorClient
 
 # Make sure to set your Groq API Key here or load from env
 import os
+from datetime import datetime
+
+import pandas as pd
 from dotenv import load_dotenv
+from groq import AsyncGroq
+from motor.motor_asyncio import AsyncIOMotorClient
+
+from app.core.config import settings
+
 load_dotenv()
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 
-from app.core.config import settings
 
 async def ingest_sheet_by_sheet():
     print("Connecting to MongoDB...")
     client = AsyncIOMotorClient(settings.MONGODB_URL)
     db = client["evosan_db"]
     collection = db["timesheets"]
-    
+
     # Optional: Clear existing records before starting fresh
     # await collection.delete_many({})
     # print("Cleared existing records.")
 
     file_path = r"D:\santosh\timesheets\Santosh Timesheet.xlsx"
     print(f"Reading Excel file: {file_path}")
-    
+
     dfs = pd.read_excel(file_path, sheet_name=None)
-    
+
     groq_client = AsyncGroq(api_key=GROQ_API_KEY)
-    
+
     last_valid_project = 'Power dental studio'
     last_valid_date = datetime.now().strftime("%Y-%m-%d")
 
@@ -44,23 +46,23 @@ async def ingest_sheet_by_sheet():
         if sheet_df.empty:
             print("Sheet is empty. Skipping.")
             continue
-            
+
         headers = list(sheet_df.columns)
         sample_data = sheet_df.head(2).to_dict(orient='records')
-        
+
         prompt = f"""
 You are a Smart Data Mapper.
 I have an Excel sheet named '{sheet_name}' with the following headers: {headers}
 Here are 2 sample rows:
 {sample_data}
 
-Map these Excel headers to my system schema fields: 
+Map these Excel headers to my system schema fields:
 ['date', 'project', 'task', 'status', 'duration', 'description', 'blockers']
 
 Return ONLY a JSON object where the keys are MY schema fields and the values are the EXACT header names.
 CRITICAL INSTRUCTIONS:
 1. If there is an explicit 'Project' column, map 'project' to it (e.g. "project": "Project"). If there is NO explicit 'Project' column, do NOT map 'project' to a random column. Instead, return a default string prefixed exactly with "DEFAULT: " (e.g. "project": "DEFAULT: Power dental studio").
-2. If the user's data contains an 'Area' column and a 'Description' column, usually 'Area' is the short task title, and 'Description' is the long details. Map 'task' to the short title ('Area' or 'Task ID' if Area is missing) and 'description' to the long details. 
+2. If the user's data contains an 'Area' column and a 'Description' column, usually 'Area' is the short task title, and 'Description' is the long details. Map 'task' to the short title ('Area' or 'Task ID' if Area is missing) and 'description' to the long details.
 3. If you provide a default value, you MUST prefix it exactly with "DEFAULT: " so I know it's not a column name.
 4. If you can't guess, set its value to null.
 Do NOT include markdown block ticks, return ONLY the raw JSON object.
@@ -94,16 +96,16 @@ Example:
             if raw_content.endswith("```"):
                 raw_content = raw_content[:-3]
             raw_content = raw_content.strip()
-        
+
         try:
             mapping = json.loads(raw_content)
             print(f"AI Mapping for {sheet_name}: {mapping}")
-        except Exception as e:
+        except Exception:
             print(f"Failed to parse AI response for {sheet_name}: {raw_content}")
             continue
 
-        def get_mapped_val(row, field, default_fallback=''):
-            mapping_val = mapping.get(field)
+        def get_mapped_val(row, field, default_fallback='', field_map=mapping):
+            mapping_val = field_map.get(field)
             if not mapping_val:
                 return default_fallback
             if str(mapping_val).startswith("DEFAULT: "):
@@ -114,7 +116,7 @@ Example:
             return str(val)
 
         records = []
-        for index, row in sheet_df.iterrows():
+        for _index, row in sheet_df.iterrows():
             row_text = " ".join([str(v).lower() for v in row.values if not pd.isna(v)]).replace("-", " ")
             is_off_day = "weekly off" in row_text or "leave" in row_text or "holiday" in row_text or "sunday" in row_text or "week off" in row_text
 
@@ -126,7 +128,7 @@ Example:
                     if not pd.isna(val) and str(val).strip().lower() not in ['', 'nan', 'none']:
                         has_content = True
                         break
-                        
+
             if not has_content and not is_off_day:
                 continue
 
@@ -141,13 +143,13 @@ Example:
                     else:
                         date_val = parsed_dt.strftime("%Y-%m-%d")
                         last_valid_date = date_val
-                except:
+                except Exception:
                     date_val = last_valid_date
 
             try:
                 dt = datetime.strptime(date_val, "%Y-%m-%d")
                 year, month, day = dt.year, dt.month, dt.day
-            except:
+            except Exception:
                 now = datetime.now()
                 year, month, day = now.year, now.month, now.day
                 date_val = now.strftime("%Y-%m-%d")
@@ -171,7 +173,7 @@ Example:
 
             import re
             row_text_upper = " ".join([str(v) for v in row.values if not pd.isna(v)]).upper()
-            
+
             if re.search(r"\bSA-\d+", row_text_upper):
                 project_val = 'Spend-agent-handoff'
             elif re.search(r"\bPDS-\d+", row_text_upper):
@@ -181,7 +183,7 @@ Example:
             if not match:
                 desc_val = get_mapped_val(row, 'description', '')
                 match = re.search(r"Project:\s*\[(.*?)\]", str(desc_val), re.IGNORECASE)
-                
+
             if match:
                 extracted_proj = match.group(1).strip()
                 if extracted_proj.lower() == 'capture411':
@@ -200,7 +202,7 @@ Example:
                 task_val = "Weekly Off"
                 duration_val = "00:00:00"
                 status_val = "Completed"
-                
+
             # Default to Regular Work if running via script
             work_type = "Regular Work"
 
@@ -219,12 +221,12 @@ Example:
                 "created_at": datetime.now()
             }
             records.append(record)
-            
+
         if records:
             await collection.insert_many(records)
             print(f"Inserted {len(records)} records for {sheet_name}")
             total_inserted += len(records)
-            
+
     print(f"\n✅ Finished! Successfully ingested {total_inserted} total records.")
 
 if __name__ == "__main__":
